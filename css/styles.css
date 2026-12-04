@@ -10,3 +10,95 @@ h1,h2,h3,.hero-year,.hero-tagline,.brand{text-shadow:2px 3px 4px rgba(0,0,0,.65)
 .header-brand{display:flex;align-items:center;gap:18px}.organizer-logos{display:flex;align-items:center;gap:8px}.organizer-logos img{object-fit:contain;background:#fff;border-radius:50%;padding:2px}.header-logos img{width:48px;height:48px}.footer-logos{margin-top:14px}.footer-logos img{width:68px;height:68px}.benefit-icon{line-height:1.2;min-height:36px}.video-section{margin-top:60px}.video-section h3{font-size:20px}.video-grid{display:flex;gap:20px;flex-wrap:wrap}.video-grid video{width:min(100%,320px);max-height:570px;background:#000;border:1px solid var(--line)}
 @media(max-width:767px){.header-brand{gap:10px}.header-logos{gap:5px}.header-logos img{width:38px;height:38px}.hero-copy,.hero.right .hero-copy{width:90%;transition:transform .8s ease}.hero.right .hero-copy{transform:translateX(11.11%)}.hero.right .hero-copy{text-align:right}.hero.right .eyebrow{justify-content:flex-end}.video-section{margin-top:40px}}
 @media(max-width:360px){.header-logos img{width:32px;height:32px}.header-brand{gap:7px}}
+
+.benefit-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid rgba(1, 246, 1, .32);
+  border-radius: 12px;
+  background: rgba(1, 246, 1, .07);
+}
+
+.benefit-icon svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.benefit-icon--fruit svg {
+  width: 40px;
+}
+
+.button, .nav-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  text-align: center;
+  text-shadow: none;
+}
+
+.button {
+  min-height: 56px;
+  padding: 12px clamp(16px, 3vw, 26px);
+}
+
+.actions {
+  flex-wrap: wrap;
+}
+
+.button:focus-visible, .nav-cta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+.primary, .nav-cta {
+  position: relative;
+  border: 1px solid rgba(0, 0, 0, .35);
+}
+
+.nav .nav-cta:hover {
+  background: #d1ff7d;
+  color: #081006;
+}
+
+@property --registration-light-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@supports (mask-composite: exclude) {
+  .primary::after, .nav-cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(from var(--registration-light-angle, 0deg),
+      transparent 0deg 292deg, #b7ffad 330deg, #fff 350deg, transparent 360deg);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .primary::after, .nav-cta::after {
+      animation: registration-light 3s linear infinite;
+    }
+  }
+}
+
+@keyframes registration-light {
+  to { --registration-light-angle: 360deg; }
+}
