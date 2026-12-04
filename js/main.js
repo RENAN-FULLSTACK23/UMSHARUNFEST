@@ -1,6 +1,6 @@
 // Añade la sexta foto como hero-6.jpg y hero-movil-6.jpg en sus carpetas.
 const imagenesDesktop = [1, 2, 3, 4, 5, 6].map(n => `ImagenesApoyo/CarruselPC/hero-${n}.jpg`);
-const imagenesMovil = ['hero-movil-1.jpg', 'hero-movil-2.jpg', 'hero-movil-3.jpeg', 'hero-movil-4.jpeg', 'hero-movil-5.jpg', 'hero-movil-6.jpg'].map(n => `ImagenesApoyo/CarruselMovil/${n}`);
+const imagenesMovil = ['hero-movil-1.jpg', 'hero-movil-2.jpg', 'hero-movil-3.jpg', 'hero-movil-4.jpg', 'hero-movil-5.jpg', 'hero-movil-6.jpg'].map(n => `ImagenesApoyo/CarruselMovil/${n}`);
 const hero = document.querySelector('.hero');
 const slides = [...document.querySelectorAll('.hero-image')];
 const dots = document.querySelector('.hero-dots');
