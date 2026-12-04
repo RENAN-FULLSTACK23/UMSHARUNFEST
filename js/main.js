@@ -26,7 +26,7 @@ function start() {
   if (!reduced.matches) timer = setInterval(() => {
     const next = available.findIndex((ok, i) => ok && i > index);
     showSlide(next < 0 ? available.findIndex(Boolean) : next);
-  }, 10000);
+  }, 4000);
 }
 imagenesDesktop.forEach((src, i) => {
   const image = new Image();
