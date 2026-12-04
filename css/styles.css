@@ -72,33 +72,47 @@ h1,h2,h3,.hero-year,.hero-tagline,.brand{text-shadow:2px 3px 4px rgba(0,0,0,.65)
   color: #081006;
 }
 
-@property --registration-light-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@supports (mask-composite: exclude) {
+@supports (clip-path: circle(20px at 50% 0%)) or (-webkit-clip-path: circle(20px at 50% 0%)) {
   .primary::after, .nav-cta::after {
     content: '';
     position: absolute;
     inset: 0;
-    padding: 2px;
+    z-index: 1;
+    border: 2px solid #fff;
     border-radius: inherit;
+    box-shadow: inset 0 0 5px #b7ffad;
     pointer-events: none;
-    background: conic-gradient(from var(--registration-light-angle, 0deg),
-      transparent 0deg 292deg, #b7ffad 330deg, #fff 350deg, transparent 360deg);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask-composite: exclude;
+    -webkit-clip-path: circle(20px at 50% 0%);
+    clip-path: circle(20px at 50% 0%);
+    animation: registration-light 3s linear infinite;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: reduce) {
     .primary::after, .nav-cta::after {
-      animation: registration-light 3s linear infinite;
+      animation: none;
     }
   }
 }
 
 @keyframes registration-light {
-  to { --registration-light-angle: 360deg; }
+  0%, 100% {
+    -webkit-clip-path: circle(20px at 50% 0%);
+    clip-path: circle(20px at 50% 0%);
+  }
+  18% {
+    -webkit-clip-path: circle(20px at 100% 0%);
+    clip-path: circle(20px at 100% 0%);
+  }
+  32% {
+    -webkit-clip-path: circle(20px at 100% 100%);
+    clip-path: circle(20px at 100% 100%);
+  }
+  68% {
+    -webkit-clip-path: circle(20px at 0% 100%);
+    clip-path: circle(20px at 0% 100%);
+  }
+  82% {
+    -webkit-clip-path: circle(20px at 0% 0%);
+    clip-path: circle(20px at 0% 0%);
+  }
 }
