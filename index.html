@@ -5,8 +5,8 @@
   <meta name="description" content="Corre nuestra tradición en UMSHA RUN FEST 2027. Seis kilómetros de deporte, cultura y carnaval en Rioja, Perú.">
   <meta name="theme-color" content="#07110a"><title>UMSHA RUN FEST 2027 | Corre nuestra tradición</title>
   <link rel="stylesheet" href="css/styles.css?v=3">
-  <link rel="stylesheet" href="css/photo-editor.css">
-  <script src="js/main.js?v=3" defer></script>
+  <link rel="stylesheet" href="css/photo-editor.css?v=2">
+  <script src="js/main.js?v=5" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -98,7 +98,7 @@
   <div class="studio" hidden>
     <section class="preview" aria-label="Vista previa">
       <div class="preview-bar">
-        <span id="preview-label">Foto de ejemplo</span>
+        <span id="preview-label">Vista previa</span>
         <span id="resolution"></span>
         <button id="expand-photo" type="button" aria-expanded="false" aria-controls="photo-stage">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
@@ -109,6 +109,10 @@
         <canvas id="photo-view" width="540" height="960" aria-label="Vista previa del marco" aria-describedby="photo-help"></canvas>
         <img id="result-photo" alt="Foto final de UMSHA Run Fest 2027" hidden>
       </div>
+      <button type="button" id="add-photo" aria-label="Agregar tu foto al marco">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M19 2v6m-3-3h6M4 18l5-5 3 3 4-5 5 5"/><circle cx="8.5" cy="8" r="1.5"/></svg>
+        Agrega tu foto
+      </button>
       <p id="photo-help">Elige una foto para probar el marco.</p>
       <div class="photo-tools" hidden>
         <button type="button" id="zoom-out" aria-label="Alejar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -139,6 +143,8 @@
         <input id="athlete" type="text" placeholder="Ej. Andrea López" maxlength="40" autocomplete="name">
         <label for="club">Club de running <small>Opcional</small></label>
         <input id="club" type="text" placeholder="Ej. Rioja Runners" maxlength="40" autocomplete="off">
+        <label for="hashtag">Hashtag <small>Opcional</small></label>
+        <input id="hashtag" type="text" value="#YoCorroLaUmsha2027" maxlength="40" placeholder="Escribe tu hashtag" autocomplete="off" spellcheck="false" autocapitalize="off">
         <button class="studio-primary" type="submit" id="generate-photo" disabled>
           <span>Aceptar y generar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
         </button>
@@ -150,7 +156,7 @@
         <a id="download-photo" class="studio-primary" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Descargar foto</a>
         <button type="button" id="share-photo" hidden>Compartir foto</button>
         <div class="post-text">
-          <p id="post-message">¡Yo corro los 6K! Este 24 de enero nos vemos en Rioja, Perú. ¡Corre nuestra tradición! #YoCorroLaUmsha2027 #UmshaRunFest2027</p>
+          <p id="post-message">¡Yo corro los 6K! Este 24 de enero nos vemos en Rioja, Perú. ¡Corre nuestra tradición! <span id="post-tags"></span></p>
           <button type="button" id="copy-message">Copiar mensaje</button>
         </div>
         <div class="more-actions">

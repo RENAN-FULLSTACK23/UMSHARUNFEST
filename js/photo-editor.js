@@ -7,6 +7,8 @@ window.initPhotoEditor = async function (dialog) {
   const form = select('#photo-settings');
   const name = select('#athlete');
   const club = select('#club');
+  const hashtag = select('#hashtag');
+  const addPhoto = select('#add-photo');
   const zoom = select('#photo-zoom');
   const generate = select('#generate-photo');
   const results = select('#photo-result');
@@ -17,9 +19,7 @@ window.initPhotoEditor = async function (dialog) {
   const status = select('#studio-status');
   const expand = select('#expand-photo');
   const crop = new PhotoCrop(preview, requestPreview);
-  const sample = new Image();
-  sample.src = 'ImagenesApoyo/others/corredora-ejemplo.jpg';
-  const [frame] = await Promise.all([loadPhotoFrame(), sample.decode()]);
+  const frame = await loadPhotoFrame();
 
   let photo = null;
   let file = null;
@@ -27,6 +27,11 @@ window.initPhotoEditor = async function (dialog) {
   let session = 0;
   let pendingDraw = 0;
   let frameDirty = true;
+
+  function currentTag() {
+    const value = hashtag.value.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}_]/gu, '');
+    return value ? '#' + value : '';
+  }
 
   function requestPreview() {
     if (pendingDraw) return;
@@ -41,7 +46,11 @@ window.initPhotoEditor = async function (dialog) {
 
   function draw(target) {
     if (frameDirty) {
-      frame(overlay, name.value.trim(), club.value.trim());
+      const tag = currentTag();
+      frame.render(overlay, name.value.trim(), club.value.trim(), tag);
+      const eventTag = '#UmshaRunFest2027';
+      select('#post-tags').textContent = tag.toLowerCase() === eventTag.toLowerCase()
+        ? tag : [tag, eventTag].filter(Boolean).join(' ');
       frameDirty = false;
     }
     const { width, height } = target.canvas;
@@ -50,10 +59,8 @@ window.initPhotoEditor = async function (dialog) {
     target.imageSmoothingQuality = target === ctx ? 'medium' : 'high';
     if (photo) {
       crop.draw(target);
-    } else {
-      // En la foto de muestra, el rostro está en el tercio superior.
-      const size = Math.max(width, height);
-      target.drawImage(sample, (width - size) / 2, (height - size) * .15, size, size);
+    } else if (target === ctx) {
+      frame.drawReference(target);
     }
     target.drawImage(overlay, 0, 0, width, height);
   }
@@ -77,6 +84,7 @@ window.initPhotoEditor = async function (dialog) {
   function setBusy(value) {
     busy = value;
     form.inert = busy;
+    addPhoto.disabled = busy;
     select('.photo-tools').inert = busy;
     crop.setEnabled(!busy && !file);
     generate.disabled = busy || !photo;
@@ -95,13 +103,15 @@ window.initPhotoEditor = async function (dialog) {
     status.textContent = '';
     results.hidden = resultImage.hidden = true;
     form.hidden = preview.hidden = false;
+    addPhoto.hidden = !!photo;
+    select('#photo-help').hidden = !photo;
     select('.photo-tools').hidden = !photo;
     select('#choose-photo strong').textContent = photo ? 'Cambiar foto' : 'Elegir foto';
-    select('#preview-label').textContent = photo ? 'Vista previa' : 'Foto de ejemplo';
+    select('#preview-label').textContent = photo ? 'Vista previa' : 'Referencia';
     const dragHint = matchMedia('(pointer: coarse)').matches
       ? 'Arrastra para mover y pellizca para ajustar el zoom.'
       : 'Arrastra la foto o usa las flechas para encuadrar.';
-    select('#photo-help').textContent = photo ? dragHint : 'Elige una foto para probar el marco.';
+    select('#photo-help').textContent = photo ? dragHint : 'Elige el formato y agrega tu foto al marco.';
     if (photo) preview.tabIndex = 0;
     else preview.removeAttribute('tabindex');
     setBusy(false);
@@ -234,6 +244,8 @@ window.initPhotoEditor = async function (dialog) {
   for (const radio of form.elements.format) radio.addEventListener('change', changeFormat);
   name.addEventListener('input', updateFrame);
   club.addEventListener('input', updateFrame);
+  hashtag.addEventListener('input', updateFrame);
+  hashtag.addEventListener('blur', () => { hashtag.value = currentTag(); });
   zoom.addEventListener('input', () => crop.setZoom(zoom.valueAsNumber));
   select('#zoom-in').addEventListener('click', () => crop.setZoom(crop.zoom + .2));
   select('#zoom-out').addEventListener('click', () => crop.setZoom(crop.zoom - .2));
@@ -241,6 +253,8 @@ window.initPhotoEditor = async function (dialog) {
   select('#reset-photo').addEventListener('click', () => crop.reset());
 
   select('#choose-photo').addEventListener('click', () => select('#choose-file').click());
+  addPhoto.addEventListener('click', () => select('#choose-file').click());
+  preview.addEventListener('click', () => { if (!photo) addPhoto.click(); });
   select('#take-photo').addEventListener('click', () => select('#camera-file').click());
   for (const input of form.querySelectorAll('input[type=file]')) {
     input.addEventListener('change', () => {

@@ -82,8 +82,8 @@ invite.addEventListener('click', async () => {
   try {
     editorReady ??= Promise.all([
       loadScript('js/photo-crop.js'),
-      loadScript('js/photo-frame.js'),
-      loadScript('js/photo-editor.js')
+      loadScript('js/photo-frame.js?v=3'),
+      loadScript('js/photo-editor.js?v=2')
     ]).then(() => window.initPhotoEditor(photoEditor));
     const open = await editorReady;
     if (photoEditor.open) open();
