@@ -1,20 +1,18 @@
-﻿// Añade la sexta foto como hero-6.jpg y hero-movil-6.jpg en sus carpetas.
-const imagenesDesktop = [1, 2, 3, 4, 5, 6].map(n => `ImagenesApoyo/CarruselPC/hero-${n}.jpg`);
-const imagenesMovil = ['hero-movil-1.jpg', 'hero-movil-2.jpg', 'hero-movil-3.jpg', 'hero-movil-4.jpg', 'hero-movil-5.jpg', 'hero-movil-6.jpg'].map(n => `ImagenesApoyo/CarruselMovil/${n}`);
+﻿const slideNumbers = [1, 2, 3, 4, 5, 6];
 const hero = document.querySelector('.hero');
 const slides = [...document.querySelectorAll('.hero-image')];
 const dots = document.querySelector('.hero-dots');
 const mobile = matchMedia('(max-width: 767px)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const photoEditor = document.querySelector('#photo-editor');
+const invite = document.querySelector('#open-editor');
 let index = 0, transitions = 0, active = 0, timer;
-const available = Array(imagenesDesktop.length).fill(false);
-const mobileAvailable = Array(imagenesMovil.length).fill(false);
-function source(i) { return mobile.matches && mobileAvailable[i] ? imagenesMovil[i] : imagenesDesktop[i]; }
+const available = Array(slideNumbers.length).fill(null);
 function showSlide(next) {
   if (next === index || !available[next]) return;
   transitions++;
   const incoming = 1 - active;
-  slides[incoming].src = source(next);
+  slides[incoming].src = available[next];
   slides[incoming].classList.add('active');
   slides[active].classList.remove('active');
   hero.classList.toggle('right', transitions % 2 === 1);
@@ -23,29 +21,81 @@ function showSlide(next) {
 }
 function start() {
   clearInterval(timer);
-  if (!reduced.matches) timer = setInterval(() => {
+  if (!reduced.matches && !photoEditor.open) timer = setInterval(() => {
     const next = available.findIndex((ok, i) => ok && i > index);
     showSlide(next < 0 ? available.findIndex(Boolean) : next);
   }, 4000);
 }
-imagenesDesktop.forEach((src, i) => {
-  const image = new Image();
-  image.onload = () => {
-    available[i] = true;
+
+// Reservar ancho de banda para el editor y cargar un solo juego de imágenes.
+function loadSlides() {
+  const useMobile = mobile.matches;
+  available.fill(null);
+  dots.replaceChildren();
+  slideNumbers.forEach((n, i) => {
     const button = document.createElement('button');
-    button.type = 'button'; button.dataset.index = i;
-    button.setAttribute('aria-label', `Mostrar imagen ${i + 1}`);
+    button.type = 'button';
+    button.hidden = true;
+    button.dataset.index = i;
+    button.setAttribute('aria-label', `Mostrar imagen ${n}`);
     button.setAttribute('aria-current', String(i === index));
     button.addEventListener('click', () => { showSlide(i); start(); });
     dots.append(button);
-    [...dots.children].sort((a, b) => a.dataset.index - b.dataset.index).forEach(dot => dots.append(dot));
-  };
-  image.src = src;
-});
-imagenesMovil.forEach((src, i) => { const image = new Image(); image.onload = () => { mobileAvailable[i] = true; if (mobile.matches && i === index) slides[active].src = src; }; image.src = src; });
-mobile.addEventListener('change', () => { slides[active].src = source(index); });
+    const desktop = `ImagenesApoyo/CarruselPC/hero-${n}.jpg`;
+    const image = new Image();
+    image.fetchPriority = i === index ? 'high' : 'low';
+    image.onload = () => {
+      if (!button.isConnected) return;
+      available[i] = image.src;
+      button.hidden = false;
+      if (index === i && slides[active].src !== image.src) slides[active].src = image.src;
+    };
+    if (useMobile) image.onerror = () => {
+      image.onerror = null;
+      image.src = desktop;
+    };
+    image.src = useMobile ? `ImagenesApoyo/CarruselMovil/hero-movil-${n}.jpg` : desktop;
+  });
+}
+loadSlides();
+mobile.addEventListener('change', loadSlides);
 reduced.addEventListener('change', start);
 start();
+
+// El editor y los recursos de los marcos se cargan en la primera apertura.
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+
+let editorReady;
+invite.addEventListener('click', async () => {
+  clearInterval(timer);
+  photoEditor.showModal();
+  const notice = photoEditor.querySelector('#studio-loading');
+  notice.textContent = 'Preparando los marcos…';
+  try {
+    editorReady ??= Promise.all([
+      loadScript('js/photo-crop.js'),
+      loadScript('js/photo-frame.js'),
+      loadScript('js/photo-editor.js')
+    ]).then(() => window.initPhotoEditor(photoEditor));
+    const open = await editorReady;
+    if (photoEditor.open) open();
+  } catch (error) {
+    editorReady = null;
+    notice.textContent = 'No se pudo cargar el editor. Comprueba tu conexión, cierra y vuelve a intentarlo.';
+    console.error(error);
+  }
+});
+photoEditor.querySelector('#close-editor').addEventListener('click', () => photoEditor.close());
+photoEditor.addEventListener('close', start);
+
 // Guarda más videos como umsha-2.mp4, umsha-3.mp4, etc. y añádelos a esta lista.
 const videos = ['umsha-1.mp4'];
 const videoGrid = document.querySelector('#videos');
