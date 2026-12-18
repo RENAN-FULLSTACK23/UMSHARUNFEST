@@ -77,6 +77,7 @@ window.initPhotoEditor = async function (dialog) {
     overlay.height = vertical ? 1920 : 1080;
     preview.width = overlay.width / 2;
     preview.height = overlay.height / 2;
+    crop.setPhotoHeight(frame.photoHeight[studio.dataset.format]);
     select('#resolution').textContent = `${overlay.width} × ${overlay.height} px`;
     updateFrame();
   }
@@ -109,8 +110,8 @@ window.initPhotoEditor = async function (dialog) {
     select('#choose-photo strong').textContent = photo ? 'Cambiar foto' : 'Elegir foto';
     select('#preview-label').textContent = photo ? 'Vista previa' : 'Referencia';
     const dragHint = matchMedia('(pointer: coarse)').matches
-      ? 'Arrastra para mover y pellizca para ajustar el zoom.'
-      : 'Arrastra la foto o usa las flechas para encuadrar.';
+      ? 'Arrastra la foto o toca las flechas para ajustarla.'
+      : 'Arrastra la foto o usa las flechas para moverla.';
     select('#photo-help').textContent = photo ? dragHint : 'Elige el formato y agrega tu foto al marco.';
     if (photo) preview.tabIndex = 0;
     else preview.removeAttribute('tabindex');
@@ -246,6 +247,10 @@ window.initPhotoEditor = async function (dialog) {
   club.addEventListener('input', updateFrame);
   hashtag.addEventListener('input', updateFrame);
   hashtag.addEventListener('blur', () => { hashtag.value = currentTag(); });
+  for (const button of select('.photo-position').querySelectorAll('button')) {
+    const { dx = 0, dy = 0 } = button.dataset;
+    button.addEventListener('click', () => crop.nudge(Number(dx), Number(dy)));
+  }
   zoom.addEventListener('input', () => crop.setZoom(zoom.valueAsNumber));
   select('#zoom-in').addEventListener('click', () => crop.setZoom(crop.zoom + .2));
   select('#zoom-out').addEventListener('click', () => crop.setZoom(crop.zoom - .2));

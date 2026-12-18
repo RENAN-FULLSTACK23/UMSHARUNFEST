@@ -239,6 +239,9 @@ body:has(#photo-editor[open]) { overflow: hidden; }
   flex: 1;
   min-height: clamp(328px, 100dvh - 275px, 575px);
 }
+@media (min-width: 761px) {
+  .preview:has(.photo-tools:not([hidden])) .photo-stage { min-height: clamp(288px, 100dvh - 305px, 575px); }
+}
 .photo-stage > :is(canvas, img) {
   position: absolute;
   inset: 0;
@@ -266,6 +269,7 @@ body:has(#photo-editor[open]) { overflow: hidden; }
 #photo-help, .private-note { font-size: 12px; color: var(--subtle); text-align: center; }
 .photo-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   align-self: center;
   width: min(100%, 465px);
@@ -274,7 +278,27 @@ body:has(#photo-editor[open]) { overflow: hidden; }
   border-radius: 13px;
   padding: 2px;
 }
-#photo-zoom { min-width: 32px; height: 32px; flex: 1 1 100px; accent-color: var(--accent); cursor: pointer; }
+.photo-position {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-basis: 100%;
+  padding: 3px 0 5px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 12px;
+  font-weight: 700;
+}
+.photo-position span { margin-right: 8px; }
+#photo-editor .photo-position button {
+  width: 44px;
+  color: var(--accent);
+  background: #203629;
+  border: 1px solid #365743;
+  touch-action: manipulation;
+}
+#photo-editor .photo-position button:active { background: var(--accent); color: #071408; }
+#photo-zoom { min-width: 32px; height: 32px; flex: 1; accent-color: var(--accent); cursor: pointer; }
 #photo-editor .photo-tools button { flex: none; padding-inline: 10px; font-size: 12px; gap: 5px; }
 #photo-editor .photo-tools svg { width: 17px; height: 17px; }
 .studio-panel { padding: 32px; align-self: center; }
@@ -398,6 +422,7 @@ body:has(#photo-editor[open]) { overflow: hidden; }
   #photo-settings .photo-source small { display: none; }
 }
 @media (max-width: 380px) {
+  .photo-position { gap: 4px; }
   #photo-editor #expand-photo { font-size: 11px; gap: 4px; padding-inline: 2px; }
   #photo-editor .photo-tools button { font-size: 11px; gap: 2px; padding-inline: 5px; }
   #photo-editor .photo-tools svg { width: 15px; height: 15px; }

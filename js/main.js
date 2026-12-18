@@ -81,9 +81,9 @@ invite.addEventListener('click', async () => {
   notice.textContent = 'Preparando los marcos…';
   try {
     editorReady ??= Promise.all([
-      loadScript('js/photo-crop.js'),
-      loadScript('js/photo-frame.js?v=3'),
-      loadScript('js/photo-editor.js?v=2')
+      loadScript('js/photo-crop.js?v=2'),
+      loadScript('js/photo-frame.js?v=5'),
+      loadScript('js/photo-editor.js?v=3')
     ]).then(() => window.initPhotoEditor(photoEditor));
     const open = await editorReady;
     if (photoEditor.open) open();

@@ -2,6 +2,7 @@ window.PhotoCrop = class PhotoCrop {
   #canvas;
   #onChange;
   #image = null;
+  #photoHeight = 1;
   #enabled = true;
   #pointers = new Map();
   #turns = 0;
@@ -32,19 +33,29 @@ window.PhotoCrop = class PhotoCrop {
     }, { passive: false });
     canvas.addEventListener('keydown', event => {
       if (!this.#enabled || !this.#image || event.altKey || event.ctrlKey || event.metaKey) return;
-      const step = Math.min(canvas.width, canvas.height) * (event.shiftKey ? 0.1 : 0.02);
       const directions = {
-        ArrowLeft: [-step, 0], ArrowRight: [step, 0],
-        ArrowUp: [0, -step], ArrowDown: [0, step]
+        ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+        ArrowUp: [0, -1], ArrowDown: [0, 1]
       };
       if (!Object.hasOwn(directions, event.key)) return;
       event.preventDefault();
       const [x, y] = directions[event.key];
-      this.#transform(this.#zoom, { x: 0, y: 0 }, { x, y });
+      this.nudge(x, y, event.shiftKey);
     });
   }
 
   get zoom() { return this.#zoom; }
+
+  setPhotoHeight(fraction) {
+    this.#release();
+    this.#photoHeight = fraction;
+  }
+
+  nudge(x, y, large = false) {
+    if (!this.#enabled || !this.#image) return;
+    const step = Math.min(this.#canvas.width, this.#canvas.height * this.#photoHeight) * (large ? .06 : .015);
+    this.#pan(x * step, y * step);
+  }
 
   setEnabled(enabled) {
     this.#enabled = enabled;
@@ -82,7 +93,11 @@ window.PhotoCrop = class PhotoCrop {
     const { w, h } = this.#fit(width, height);
     const [dw, dh] = this.#turns % 2 ? [h, w] : [w, h];
     ctx.save();
-    ctx.translate(width / 2 + this.#x * w, height / 2 + this.#y * h);
+    const visibleHeight = height * this.#photoHeight;
+    ctx.beginPath();
+    ctx.rect(0, 0, width, visibleHeight);
+    ctx.clip();
+    ctx.translate(width / 2 + this.#x * w, visibleHeight / 2 + this.#y * h);
     ctx.rotate(this.#turns * Math.PI / 2);
     ctx.drawImage(this.#image, -dw / 2, -dh / 2, dw, dh);
     ctx.restore();
@@ -90,7 +105,8 @@ window.PhotoCrop = class PhotoCrop {
 
   #resetView() {
     this.#turns = this.#x = this.#y = 0;
-    this.#zoom = 1;
+    // Reservar margen de movimiento en ambos ejes desde el primer gesto.
+    this.#zoom = 1.12;
     this.#initial = true;
   }
 
@@ -111,6 +127,7 @@ window.PhotoCrop = class PhotoCrop {
   }
 
   #fit(width = this.#canvas.width, height = this.#canvas.height) {
+    height *= this.#photoHeight;
     const { w, h } = this.#size(width, height);
     const limitX = Math.max(0, (w - width) / (2 * w));
     const limitY = Math.max(0, (h - height) / (2 * h));
@@ -119,6 +136,17 @@ window.PhotoCrop = class PhotoCrop {
     this.#x = Math.max(-limitX, Math.min(limitX, this.#x));
     this.#y = Math.max(-limitY, Math.min(limitY, this.#y));
     return { w, h };
+  }
+
+  #pan(dx, dy) {
+    const { w, h } = this.#fit();
+    const from = { x: this.#x * w, y: this.#y * h };
+    const to = { x: from.x + dx, y: from.y + dy };
+    // Si un borde quedaría vacío, ampliar solo lo imprescindible para un ajuste corto.
+    const needed = Math.max((this.#canvas.width + 2 * Math.abs(to.x)) / w,
+      (this.#canvas.height * this.#photoHeight + 2 * Math.abs(to.y)) / h);
+    const zoom = Math.max(this.#zoom, Math.min(1.25, this.#zoom * needed));
+    this.#transform(zoom, from, to);
   }
 
   // Mantiene el mismo punto de la foto bajo el cursor o entre los dos dedos.
@@ -137,7 +165,7 @@ window.PhotoCrop = class PhotoCrop {
   #point(rect, a, b = a) {
     return {
       x: ((a.clientX + b.clientX) / 2 - rect.left - rect.width / 2) * this.#canvas.width / rect.width,
-      y: ((a.clientY + b.clientY) / 2 - rect.top - rect.height / 2) * this.#canvas.height / rect.height,
+      y: ((a.clientY + b.clientY) / 2 - rect.top - rect.height * this.#photoHeight / 2) * this.#canvas.height / rect.height,
       distance: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))
     };
   }
@@ -149,6 +177,7 @@ window.PhotoCrop = class PhotoCrop {
     const from = this.#point(rect, ...this.#pointers.values());
     this.#pointers.set(event.pointerId, event);
     const to = this.#point(rect, ...this.#pointers.values());
-    this.#transform(this.#zoom * to.distance / from.distance, from, to);
+    if (this.#pointers.size === 1) this.#pan(to.x - from.x, to.y - from.y);
+    else this.#transform(this.#zoom * to.distance / from.distance, from, to);
   }
 };

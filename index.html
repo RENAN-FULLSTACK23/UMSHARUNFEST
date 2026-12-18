@@ -5,8 +5,8 @@
   <meta name="description" content="Corre nuestra tradición en UMSHA RUN FEST 2027. Seis kilómetros de deporte, cultura y carnaval en Rioja, Perú.">
   <meta name="theme-color" content="#07110a"><title>UMSHA RUN FEST 2027 | Corre nuestra tradición</title>
   <link rel="stylesheet" href="css/styles.css?v=3">
-  <link rel="stylesheet" href="css/photo-editor.css?v=2">
-  <script src="js/main.js?v=5" defer></script>
+  <link rel="stylesheet" href="css/photo-editor.css?v=3">
+  <script src="js/main.js?v=7" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -115,6 +115,13 @@
       </button>
       <p id="photo-help">Elige una foto para probar el marco.</p>
       <div class="photo-tools" hidden>
+        <div class="photo-position" role="group" aria-label="Mover foto">
+          <span>Mover foto</span>
+          <button type="button" data-dx="-1" aria-label="Mover foto a la izquierda" title="Izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+          <button type="button" data-dy="-1" aria-label="Subir foto" title="Subir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+          <button type="button" data-dy="1" aria-label="Bajar foto" title="Bajar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
+          <button type="button" data-dx="1" aria-label="Mover foto a la derecha" title="Derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        </div>
         <button type="button" id="zoom-out" aria-label="Alejar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
         <input id="photo-zoom" type="range" aria-label="Zoom" min="1" max="4" step="0.01" value="1">
         <button type="button" id="zoom-in" aria-label="Acercar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
