@@ -112,3 +112,73 @@ function closeMenu() { menu.classList.remove('open'); toggle.setAttribute('aria-
 toggle.addEventListener('click', () => { const open = menu.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(open)); toggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú'); });
 document.querySelector('.header').addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+
+function initHeaderAnimation(video) {
+  const space = video.parentElement;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return;
+
+  let transparent = false;
+  let failed = false;
+  let samples = 0;
+
+  function hideVideo() {
+    video.hidden = true;
+    video.pause();
+  }
+
+  function updatePlayback() {
+    if (motion.matches || space.clientWidth < 28 || failed) {
+      hideVideo();
+      return;
+    }
+    if (!video.hasAttribute('src')) video.src = video.dataset.src;
+    video.hidden = !transparent;
+    video.play().catch(() => {
+      if (video.paused) video.hidden = true;
+    });
+  }
+
+  // Poder reproducir WebM no garantiza que el navegador decodifique su canal alfa.
+  function checkTransparency() {
+    if (transparent || failed || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+    if (motion.matches || space.clientWidth < 28) return;
+    canvas.width = 80;
+    canvas.height = Math.max(1, Math.round(canvas.width * video.videoHeight / video.videoWidth));
+    try {
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let hasBackground = false;
+      let hasContent = false;
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] < 240) hasBackground = true;
+        if (pixels[i] > 0) hasContent = true;
+        if (hasBackground && hasContent) {
+          transparent = true;
+          video.hidden = false;
+          return;
+        }
+      }
+      if (!hasContent) return;
+      if (++samples < 8) return;
+    } catch {
+      // Dejar la cabecera sin video si no se puede verificar el canal alfa.
+    }
+    failed = true;
+    hideVideo();
+  }
+
+  video.addEventListener('loadeddata', checkTransparency);
+  video.addEventListener('timeupdate', checkTransparency);
+  video.addEventListener('error', () => {
+    failed = true;
+    hideVideo();
+  });
+  motion.addEventListener('change', updatePlayback);
+  new ResizeObserver(updatePlayback).observe(space);
+  updatePlayback();
+}
+
+initHeaderAnimation(document.querySelector('.header-animation video'));
