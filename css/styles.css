@@ -415,6 +415,7 @@ footer { padding: 60px 0 25px; background: #030c18; }
   .header { --header-inset: 20px; }
   .header-inner { height: 72px; }
   .header-animation { height: min(100%, 60px); }
+  .header-animation video { inset-inline: 2px; width: calc(100% - 4px);}
   .header .nav-cta { display: none; }
   .header-action {
     position: absolute;
