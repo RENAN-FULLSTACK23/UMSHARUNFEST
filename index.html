@@ -4,10 +4,10 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Corre nuestra tradición en UMSHA RUN FEST 2027. Seis kilómetros de deporte, cultura y carnaval en Rioja, Perú.">
   <meta name="theme-color" content="#050f1b"><title>UMSHA RUN FEST 2027 | Corre nuestra tradición</title>
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
   <link rel="stylesheet" href="css/photo-editor.css?v=4">
   <script src="js/main.js?v=8" defer></script>
-  <script src="js/visitors.js?v=1" defer></script>
+  <script src="js/visitors.js?v=2" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -17,13 +17,18 @@
   <nav id="menu" class="nav" aria-label="Navegación principal"><a href="#evento">El evento</a><a href="#informacion">Información</a><a href="#beneficios">Beneficios</a><a href="#galeria">Galería</a></nav>
   <div class="header-action">
     <a class="nav-cta" href="https://forms.gle/RNEBS1CNs6ojkNpw6" target="_blank" rel="noopener noreferrer">Inscríbete</a>
-    <button class="visitor-toggle" type="button" aria-expanded="false" aria-controls="visitor-badge" aria-label="Mostrar visitantes únicos estimados" hidden>
-      <span id="visitor-badge" hidden>
+    <button class="visitor-toggle" type="button" aria-expanded="false" aria-controls="visitor-badge" aria-label="Mostrar estadísticas de visitantes" hidden>
+      <span id="visitor-badge" role="status" aria-atomic="true" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
           <circle cx="12" cy="12" r="3"/>
         </svg>
-        <span id="visitor-count" role="status">…</span>
+        <span id="visitor-status">Consultando…</span>
+        <span id="visitor-count" hidden>
+          <span>En línea <strong id="visitor-online"></strong></span>
+          <span>Hoy <strong id="visitor-today"></strong></span>
+          <span>Total <strong id="visitor-total"></strong></span>
+        </span>
       </span>
     </button>
   </div>

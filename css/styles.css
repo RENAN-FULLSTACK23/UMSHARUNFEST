@@ -82,18 +82,29 @@ h1 em, h2 em { font-style: normal; color: var(--lime); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-width: 76px;
-  padding: 7px 14px;
+  gap: 10px;
+  padding: 5px 13px;
+  min-height: 38px;
   border: 1px solid #0094ef87;
-  border-radius: 20px;
+  border-radius: 12px;
   background: linear-gradient(110deg, #00469c88, transparent 85%), #041325ed;
   box-shadow: 0 6px 18px #0003;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 #visitor-badge svg { width: 18px; height: 18px; fill: none; stroke: var(--lime); stroke-width: 1.8; }
+#visitor-count:not([hidden]) { display: flex; align-items: center; }
+#visitor-count > span {
+  min-width: 53px;
+  font-size: 10px;
+  line-height: 1.1;
+  color: #c9e3ff;
+  white-space: nowrap;
+}
+#visitor-count > span + span { margin-left: 6px; padding-left: 6px; border-left: 1px solid #ffffff38; }
+#visitor-count strong { display: block; font-size: 14px; color: white; margin-top: 2px; }
+#visitor-count #visitor-online { color: var(--lime); }
 
 /* Portada */
 .hero {
