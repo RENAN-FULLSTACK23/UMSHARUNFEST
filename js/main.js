@@ -108,10 +108,20 @@ videos.forEach((nombre, i) => {
 });
 const toggle = document.querySelector('.menu-toggle');
 const menu = document.querySelector('.nav');
+const compactHeader = matchMedia('(max-width: 1199px), (hover: none) and (pointer: coarse)');
 function closeMenu() { menu.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Abrir menú'); }
 toggle.addEventListener('click', () => { const open = menu.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(open)); toggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú'); });
 document.querySelector('.header').addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+document.addEventListener('click', e => {
+  if (!menu.contains(e.target) && !toggle.contains(e.target)) closeMenu();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && menu.classList.contains('open')) {
+    closeMenu();
+    toggle.focus();
+  }
+});
+compactHeader.addEventListener('change', closeMenu);
 
 function initHeaderAnimation(video) {
   const space = video.parentElement;
