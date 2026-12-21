@@ -7,7 +7,7 @@ export const adminView = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
-  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=umsha-mono">
+  <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
   <link rel="stylesheet" href="/css/admin.css">
   <script src="/js/admin.js?v=2" defer></script>
