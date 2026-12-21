@@ -1,6 +1,33 @@
 const ready = new WeakMap();
 const uploadTimeoutSeconds = 15 * 60;
 
+// En Pages, DJ_MENORES es el vínculo D1 a umsha-dj-menores-2027.
+// Los diagnósticos de configuración solo se muestran en el panel autenticado.
+export async function juniorDatabase(env) {
+  const db = env.DJ_MENORES;
+  if (!db) {
+    return { error: 'Este despliegue no recibe DJ_MENORES. Verifica la vinculación D1 a umsha-dj-menores-2027 en el entorno actual y vuelve a desplegar.' };
+  }
+  if (typeof db.prepare !== 'function' || typeof db.batch !== 'function') {
+    return { error: 'Configura DJ_MENORES como vinculación de base D1 a umsha-dj-menores-2027. Una variable de texto no permite consultar la base.' };
+  }
+  if (db === env.INSCRIPCIONES) {
+    return { error: 'DJ_MENORES y INSCRIPCIONES comparten la misma conexión. Vincula DJ_MENORES a umsha-dj-menores-2027 y vuelve a desplegar.' };
+  }
+  try {
+    // Validar las dos tablas antes de crear auxiliares o subir un voucher. No leer datos de participantes.
+    await db.prepare(`SELECT i.id, i.nombres, i.apellidos, i.tipo_documento, i.documento, i.edad, i.ciudad,
+        i.celular, i.categoria, i.team, i.distancia, i.monto_centimos, i.metodo_pago, i.voucher_key,
+        i.estado, i.consentimiento, i.fecha_registro, d.inscripcion_id, d.tutor_nombre, d.tutor_dni,
+        d.tutor_vinculo, d.tutor_celular, d.emergencia_nombre, d.emergencia_telefono, d.lugar_firma,
+        d.fecha_firma, d.version_pdf, d.aceptada, d.recibida_en
+      FROM inscripciones i JOIN declaraciones d ON d.inscripcion_id = i.id LIMIT 0`).all();
+  } catch {
+    return { error: 'DJ_MENORES está vinculado, pero no se pudo consultar el esquema. Revisa la conexión a umsha-dj-menores-2027 y las tablas inscripciones y declaraciones.' };
+  }
+  return { db };
+}
+
 // Ejecutar el lote completo antes de la primera consulta del panel o de la primera inscripción.
 // El correlativo se conserva junto al UUID para identificar también las acciones del historial.
 export function registrationOrderSchema(db) {

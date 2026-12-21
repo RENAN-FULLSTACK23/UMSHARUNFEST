@@ -1,6 +1,7 @@
 import { withAdmin } from '../../_lib/admin-auth.js';
 import * as model from '../../_lib/admin-model.js';
 import { InvalidField, registrationData, submitRegistration } from '../../_lib/registration.js';
+import { juniorDatabase } from '../../_lib/registration-storage.js';
 import { BodyTooLarge, InvalidBody, json, methodNotAllowed, privateHeaders, readBytes, voucherIdPattern } from '../../_lib/vouchers.js';
 
 const states = ['PENDIENTE', 'CONFIRMADO', 'OBSERVADO'];
@@ -109,10 +110,8 @@ export const onRequest = withAdmin(async (context, session) => {
   const { request } = context;
   const params = new URL(request.url).searchParams;
   const junior = params.get('registro') === 'menores';
-  const db = junior ? context.env.DJ_MENORES : context.env.INSCRIPCIONES;
-  if (junior && (!db || db === context.env.INSCRIPCIONES)) {
-    return json({ error: 'Falta vincular DJ_MENORES a una base D1 independiente en Cloudflare Pages y volver a desplegar el proyecto.' }, 503);
-  }
+  const { db, error } = junior ? await juniorDatabase(context.env) : { db: context.env.INSCRIPCIONES };
+  if (error) return json({ error }, 503);
   if (!db) return json({ error: 'Registro no habilitado.' }, 503);
   const env = { INSCRIPCIONES: db, VOUCHERS: context.env.VOUCHERS };
   const id = params.get('id');

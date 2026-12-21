@@ -2,7 +2,7 @@ import { imageType, MAX_BYTES } from './voucher-images.js';
 import { ageError, juniorCategory, limaDate, namePattern, pdfVersion, textPattern, validPhone } from '../../js/registration-rules.js';
 import { BodyTooLarge, InvalidBody, json, methodNotAllowed, readBytes } from './vouchers.js';
 import {
-  cleanExpiredRegistrationUploads, prepareRegistrationStorage, storeRegistration, takeRegistrationSlot
+  cleanExpiredRegistrationUploads, juniorDatabase, prepareRegistrationStorage, storeRegistration, takeRegistrationSlot
 } from './registration-storage.js';
 
 const maxFormBytes = MAX_BYTES + 16 * 1024;
@@ -143,30 +143,32 @@ export async function submitRegistration(context, actor = null) {
   if (!ip || ip.length > 45 || !/^[0-9a-f:.]+$/i.test(ip)) {
     return json({ error: 'No se pudo verificar la conexión.' }, 403);
   }
-  const db = env.INSCRIPCIONES;
   const bucket = env.VOUCHERS;
-  if (!db || !bucket) return json({ error: 'La inscripción no está disponible en este momento.' }, 503);
+  if (!bucket) return json({ error: 'La inscripción no está disponible en este momento.' }, 503);
   const token = headers.get('Idempotency-Key');
   if (token !== null && !/^[0-9a-f]{32}$/.test(token)) return json({ error: 'Identificador de envío inválido.' }, 400);
 
   try {
+    const body = await readBytes(request, maxFormBytes);
+    const form = await new Response(body, { headers: { 'Content-Type': contentType } }).formData().catch(() => null);
+    if (!form) return json({ error: 'No se pudo leer el formulario. Selecciona el voucher e inténtalo de nuevo.' }, 400);
+
+    // Una sola D1 por solicitud, desde el control de intentos hasta la confirmación del registro.
+    const junior = form.get('categoria') === juniorCategory;
+    if (junior && actor) return json({ error: 'El responsable debe inscribir al menor en el formulario público.' }, 400);
+    const { db, error } = junior ? await juniorDatabase(env) : { db: env.INSCRIPCIONES };
+    if (error) {
+      console.error(error);
+      return json({ error: 'La inscripción de menores no está disponible en este momento. Contacta a la organización.' }, 503);
+    }
+    if (!db) return json({ error: 'La inscripción no está disponible en este momento.' }, 503);
     await prepareRegistrationStorage(db);
     if (!actor && !(await takeRegistrationSlot(db, ip))) {
       return json({ error: 'Se alcanzó el límite temporal de intentos. Intenta más tarde.' }, 429, { 'Retry-After': '600' });
     }
     context.waitUntil(cleanExpiredRegistrationUploads(db, bucket));
 
-    const body = await readBytes(request, maxFormBytes);
-    const form = await new Response(body, { headers: { 'Content-Type': contentType } }).formData().catch(() => null);
-    if (!form) return json({ error: 'No se pudo leer el formulario. Selecciona el voucher e inténtalo de nuevo.' }, 400);
     const data = registrationData(form);
-    if (data.dj && actor) return json({ error: 'El responsable debe inscribir al menor en el formulario público.' }, 400);
-    const storage = data.dj ? env.DJ_MENORES : db;
-    if (data.dj) {
-      if (!storage || storage === db) return json({ error: 'El registro de menores aún no está habilitado. Contacta a la organización.' }, 503);
-      await prepareRegistrationStorage(storage);
-      context.waitUntil(cleanExpiredRegistrationUploads(storage, bucket));
-    }
     const file = form.get('voucher');
     if (!(file instanceof Blob) || !file.size) throw new InvalidField('voucher', 'Selecciona la imagen de tu voucher.');
     if (file.size > MAX_BYTES) return json({ field: 'voucher', error: 'El voucher supera el máximo de 5 MB.' }, 413);
@@ -178,7 +180,7 @@ export async function submitRegistration(context, actor = null) {
     }
 
     const proof = await submissionProof(token, data, bytes);
-    const receipt = await storeRegistration(storage, bucket, data, bytes, type, proof, actor);
+    const receipt = await storeRegistration(db, bucket, data, bytes, type, proof, actor);
     if (!receipt) {
       return json({ field: 'documento', error: 'Este DNI ya tiene una inscripción. Si necesitas ayuda, contacta a la organización.' }, 409);
     }
