@@ -76,10 +76,14 @@ const summary = `SELECT COUNT(*) AS total,
   COALESCE(SUM(CASE WHEN i.estado = 'CONFIRMADO' THEN i.monto_centimos ELSE 0 END), 0) AS recaudacion
   ${source} WHERE a.deleted_at IS NULL`;
 
-export async function list(db, filters) {
+export async function list(db, filters, junior = false) {
   const pageSize = 20;
   const offset = (filters.page - 1) * pageSize;
   const { sql, args } = filtered(filters);
+  // Solo la D1 de menores tiene declaraciones. Obtener los datos privados al abrir el documento.
+  const hasDeclaration = junior
+    ? 'EXISTS (SELECT 1 FROM declaraciones d WHERE d.inscripcion_id = i.id AND d.aceptada = 1)'
+    : '0';
   const [stats, count, rows] = await db.batch([
     db.prepare(summary),
     filters.history
@@ -89,7 +93,8 @@ export async function list(db, filters) {
       ? db.prepare(`SELECT l.*, o.numero_orden FROM umsha_admin_log l
           LEFT JOIN umsha_inscripcion_orden o ON o.inscripcion_id = l.registration_id
           ORDER BY l.seq DESC LIMIT ? OFFSET ?`).bind(pageSize, offset)
-      : db.prepare(`SELECT ${columns}, i.voucher_key IS NOT NULL AND i.voucher_key <> '' AS hasVoucher
+      : db.prepare(`SELECT ${columns}, i.voucher_key IS NOT NULL AND i.voucher_key <> '' AS hasVoucher,
+          ${hasDeclaration} AS hasDeclaration
           ${sql} ORDER BY i.numero_orden ${filters.trash ? 'DESC' : 'ASC'} LIMIT ? OFFSET ?`).bind(...args, pageSize, offset)
   ]);
   return { stats: stats.results[0], total: count.results[0].total, rows: rows.results, pageSize };

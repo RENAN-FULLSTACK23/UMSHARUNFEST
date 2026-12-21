@@ -125,7 +125,7 @@ export const onRequest = withAdmin(async (context, session) => {
     if (!options) return invalid();
     if (action === 'csv' && !options.trash && !options.history) return exportCsv(db, options, actor);
     if (action) return invalid();
-    return json(await model.list(db, options));
+    return json(await model.list(db, options, junior));
   }
   if (!['GET', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return methodNotAllowed('GET, POST, PUT, PATCH, DELETE');
   if (!voucherIdPattern.test(id || '')) return invalid();

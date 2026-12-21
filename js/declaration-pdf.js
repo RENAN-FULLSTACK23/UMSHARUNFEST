@@ -2,6 +2,7 @@ import { pdfVersion } from './registration-rules.js';
 
 const template = '/DJ_2/DJ_UMSHA_2027_Infantil_Juvenil_10-16.pdf';
 export const stampUrl = '/DJ_2/sellos/sello-responsable.png';
+const stampBox = { x: 303.3, y: 66.5, width: 82, height: 82 };
 let source;
 
 async function fetchTemplate() {
@@ -48,18 +49,40 @@ export async function createPreview(canvas) {
   };
 }
 
-export async function downloadDeclaration(child, dj) {
-  if (dj.version_pdf !== pdfVersion) throw new Error('Versión de la declaración no disponible.');
+async function declarationLayer(child, dj) {
+  if (dj?.version_pdf !== pdfVersion) throw new Error('Versión de la declaración no disponible.');
   const layer = document.createElement('canvas');
   const draw = await createPreview(layer);
   draw(child, dj);
+  return layer;
+}
+
+export async function previewDeclaration(child, dj) {
+  if (dj?.aceptada !== 1) throw new Error('Declaración no disponible.');
+  const page = new Image();
+  const stamp = new Image();
+  page.src = '/DJ_2/declaracion.png';
+  stamp.src = stampUrl;
+  const [layer] = await Promise.all([declarationLayer(child, dj), page.decode(), stamp.decode()]);
+  const ctx = layer.getContext('2d');
+  const { a, d } = ctx.getTransform();
+  const height = layer.height / d;
+  // El lienzo usa las coordenadas del PDF con el origen en la esquina superior izquierda.
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.drawImage(stamp, stampBox.x, height - stampBox.y - stampBox.height, stampBox.width, stampBox.height);
+  ctx.drawImage(page, 0, 0, layer.width / a, height);
+  return layer;
+}
+
+export async function downloadDeclaration(child, dj) {
+  const layer = await declarationLayer(child, dj);
   const pdf = await loadPdf();
   const page = pdf.getPage(0);
   pdf.getForm().flatten();
   const stamp = await pdf.embedPng(await (await fetch(stampUrl)).arrayBuffer());
   const text = await pdf.embedPng(layer.toDataURL());
   page.drawImage(text, { x: 0, y: 0, ...page.getSize() });
-  page.drawImage(stamp, { x: 303.3, y: 66.5, width: 82, height: 82 });
+  page.drawImage(stamp, stampBox);
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([await pdf.save()], { type: 'application/pdf' }));
   link.download = 'Declaracion-UMSHA-2027.pdf';

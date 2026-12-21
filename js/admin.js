@@ -18,7 +18,7 @@
   let searchTimer;
   let selected;
   let detailRequest;
-  let voucherRequest;
+  let documentRequest;
   let working = false;
 
   async function api(params, method = 'GET', body, signal) {
@@ -65,6 +65,13 @@
     return button;
   }
 
+  function documentButton(row, label, type) {
+    const eye = iconButton(label, 'eye', () => showDocument(row, type));
+    eye.append(el('eye-icon').content.cloneNode(true));
+    eye.setAttribute('aria-haspopup', 'dialog');
+    return eye;
+  }
+
   function paymentControl(row, participant) {
     const select = record.elements.estado.cloneNode(true);
     select.removeAttribute('name');
@@ -100,7 +107,7 @@
     if (automatic && el('rows').contains(document.activeElement)) return;
     const history = view === 'historial';
     const titles = history ? ['Fecha', 'Acción', 'N.º original', 'Inscripción', 'Sesión'] :
-      [view === 'papelera' ? 'N.º original' : 'N.º de orden', 'Participante', 'Edad', 'Categoría', 'Ciudad', 'Pago', 'Voucher', 'Monto', 'Acciones'];
+      [view === 'papelera' ? 'N.º original' : 'N.º de orden', 'Participante', 'Edad', 'Categoría', 'Ciudad', 'Pago', 'Voucher', 'DJ', 'Monto', 'Acciones'];
     const heading = document.createElement('tr');
     for (const title of titles) heading.append(node('th', title));
     el('columns').replaceChildren(heading);
@@ -130,14 +137,8 @@
         cell(row.categoria);
         cell(row.ciudad);
         cell(paymentControl(row, participant));
-        if (row.hasVoucher && !row.purging) {
-          const eye = iconButton('Ver voucher de ' + participant, 'eye', () => showVoucher(row));
-          eye.append(el('eye-icon').content.cloneNode(true));
-          eye.setAttribute('aria-haspopup', 'dialog');
-          cell(eye);
-        } else {
-          cell('—');
-        }
+        cell(row.hasVoucher && !row.purging ? documentButton(row, 'Ver voucher de ' + participant, 'voucher') : '—');
+        cell(row.hasDeclaration && !row.purging ? documentButton(row, 'Ver declaración jurada de ' + participant, 'dj') : '—');
         cell(money.format(row.monto_centimos / 100));
         const actions = node('div', '', 'row-actions');
         const button = node('button', row.purging ? 'Reintentar borrado' : 'Ver detalle');
@@ -296,7 +297,7 @@
   el('declaration').onclick = async () => {
     const row = selected;
     try {
-      const { downloadDeclaration } = await import('./declaration-pdf.js');
+      const { downloadDeclaration } = await import('./declaration-pdf.js?v=2');
       if (selected === row) await downloadDeclaration(row, row.dj);
     } catch {
       el('error').textContent = 'No se pudo descargar la declaración jurada.';
@@ -310,33 +311,58 @@
     record.reset();
   });
 
-  el('voucher').onclick = () => showVoucher(selected);
+  el('voucher').onclick = () => showDocument(selected, 'voucher');
   el('voucher-close').onclick = () => viewer.close();
+  function setZoom(expanded) {
+    el('dj-page').classList.toggle('expanded', expanded);
+    el('dj-zoom').textContent = expanded ? 'Ajustar' : 'Ampliar';
+    el('dj-zoom').setAttribute('aria-pressed', String(expanded));
+  }
+  el('dj-zoom').onclick = () => setZoom(!el('dj-page').classList.contains('expanded'));
   viewer.addEventListener('close', () => {
-    voucherRequest?.abort();
+    documentRequest?.abort();
     if (preview.src) URL.revokeObjectURL(preview.src);
     preview.removeAttribute('src');
     preview.hidden = true;
+    el('dj-view').hidden = true;
+    el('dj-page').replaceChildren();
+    setZoom(false);
     el('voucher-person').textContent = '';
   });
-  async function showVoucher(row) {
+  async function showDocument(row, type) {
     if (viewer.open || !row) return;
     const request = new AbortController();
-    voucherRequest = request;
+    documentRequest = request;
+    const declaration = type === 'dj';
+    const description = declaration ? 'la declaración jurada' : 'el voucher';
+    el('voucher-title').textContent = declaration ? 'Declaración jurada' : 'Voucher de pago';
     el('voucher-person').textContent = row.nombres + ' ' + row.apellidos + ' · DNI ' + row.documento +
       ' · ' + money.format(row.monto_centimos / 100);
-    el('voucher-status').textContent = 'Cargando voucher…';
+    el('voucher-status').textContent = 'Cargando ' + description + '…';
     viewer.showModal();
     try {
-      const blob = await api({ id: row.id, action: 'voucher' }, 'GET', null, request.signal);
-      if (request.signal.aborted) return;
-      preview.src = URL.createObjectURL(blob);
-      await preview.decode();
-      if (request.signal.aborted) return;
+      if (declaration) {
+        const [details, { previewDeclaration }] = await Promise.all([
+          api({ id: row.id }, 'GET', null, request.signal),
+          import('./declaration-pdf.js?v=2')
+        ]);
+        if (request.signal.aborted) return;
+        const canvas = await previewDeclaration(details, details.dj);
+        if (request.signal.aborted) return;
+        el('dj-page').replaceChildren(canvas);
+        el('dj-view').hidden = false;
+        el('dj-page').scrollTo(0, 0);
+      } else {
+        const blob = await api({ id: row.id, action: 'voucher' }, 'GET', null, request.signal);
+        if (request.signal.aborted) return;
+        preview.src = URL.createObjectURL(blob);
+        await preview.decode();
+        if (request.signal.aborted) return;
+        preview.hidden = false;
+      }
       el('voucher-status').textContent = '';
-      preview.hidden = false;
     } catch (error) {
-      if (!request.signal.aborted) el('voucher-status').textContent = 'No se pudo mostrar el voucher. Vuelve a intentarlo.';
+      if (!request.signal.aborted) el('voucher-status').textContent = 'No se pudo mostrar ' + description + '. Vuelve a intentarlo.';
     }
   }
 

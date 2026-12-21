@@ -9,8 +9,8 @@ export const adminView = `<!doctype html>
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
   <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
-  <link rel="stylesheet" href="/css/admin.css?v=3">
-  <script src="/js/admin.js?v=4" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=4">
+  <script src="/js/admin.js?v=5" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
@@ -92,11 +92,15 @@ export const adminView = `<!doctype html>
 <dialog id="voucher-dialog" aria-labelledby="voucher-title" aria-describedby="voucher-person">
   <div class="row">
     <h2 id="voucher-title">Voucher de pago</h2>
-    <button id="voucher-close" class="icon-button" aria-label="Cerrar voucher" autofocus>×</button>
+    <button id="voucher-close" class="icon-button" aria-label="Cerrar documento" autofocus>×</button>
   </div>
   <p id="voucher-person"></p>
   <p id="voucher-status" role="status"></p>
   <img id="preview" alt="Comprobante de pago" hidden>
+  <section id="dj-view" aria-label="Declaración jurada del participante" hidden>
+    <button id="dj-zoom" aria-pressed="false" aria-controls="dj-page">Ampliar</button>
+    <div id="dj-page" tabindex="0" role="region" aria-label="Documento desplazable"></div>
+  </section>
 </dialog>
 <dialog id="confirm" aria-labelledby="question" aria-describedby="explanation">
   <form id="decision">
