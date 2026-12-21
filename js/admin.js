@@ -7,6 +7,9 @@
   const editor = el('editor');
   const record = el('record');
   const confirmation = el('confirm');
+  const viewer = el('voucher-dialog');
+  const preview = el('preview');
+  const main = document.querySelector('main');
   const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
   const date = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' });
   let view = 'activos';
@@ -15,7 +18,7 @@
   let searchTimer;
   let selected;
   let detailRequest;
-  let preview;
+  let voucherRequest;
   let working = false;
 
   async function api(params, method = 'GET', body, signal) {
@@ -53,14 +56,51 @@
     return element;
   }
 
+  function iconButton(label, className, onClick) {
+    const button = node('button', '', 'icon-button ' + className);
+    button.type = 'button';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.onclick = onClick;
+    return button;
+  }
+
+  function paymentControl(row, participant) {
+    const select = record.elements.estado.cloneNode(true);
+    select.removeAttribute('name');
+    select.removeAttribute('required');
+    select.disabled = Boolean(row.deleted_at);
+    select.value = row.estado;
+    select.className = 'state ' + row.estado.toLowerCase();
+    select.setAttribute('aria-label', 'Estado de pago de ' + participant);
+    select.onchange = () => {
+      const estado = select.value;
+      if (working || estado === row.estado) {
+        select.value = row.estado;
+        return;
+      }
+      execute(async () => {
+        try {
+          await api({ id: row.id }, 'PUT', { revision: row.revision, estado });
+          select.className = 'state ' + estado.toLowerCase();
+          return 'Pago de ' + participant + ' actualizado a ' + estado.toLowerCase() + '.';
+        } catch (error) {
+          select.value = row.estado;
+          throw error;
+        }
+      });
+    };
+    return select;
+  }
+
   function render(result, automatic) {
     for (const [key, value] of Object.entries(result.stats)) {
       el(key).textContent = key === 'recaudacion' ? money.format(value / 100) : value;
     }
     if (automatic && el('rows').contains(document.activeElement)) return;
     const history = view === 'historial';
-    const titles = history ? ['Fecha', 'Acción', 'N.º de orden', 'Inscripción', 'Sesión'] :
-      ['N.º de orden', 'Participante', 'Categoría', 'Ciudad', 'Pago', 'Monto', ''];
+    const titles = history ? ['Fecha', 'Acción', 'N.º original', 'Inscripción', 'Sesión'] :
+      [view === 'papelera' ? 'N.º original' : 'N.º de orden', 'Participante', 'Edad', 'Categoría', 'Ciudad', 'Pago', 'Voucher', 'Monto', 'Acciones'];
     const heading = document.createElement('tr');
     for (const title of titles) heading.append(node('th', title));
     el('columns').replaceChildren(heading);
@@ -82,16 +122,33 @@
         cell(row.actor);
       } else {
         cell(node('strong', order));
-        const name = node('strong', row.nombres + ' ' + row.apellidos);
+        const participant = row.nombres + ' ' + row.apellidos;
+        const name = node('strong', participant);
         name.append(node('small', row.tipo_documento + ' ' + row.documento));
         cell(name);
+        cell(row.edad);
         cell(row.categoria);
         cell(row.ciudad);
-        cell(node('span', row.estado, 'state ' + row.estado.toLowerCase()));
+        cell(paymentControl(row, participant));
+        if (row.hasVoucher && !row.purging) {
+          const eye = iconButton('Ver voucher de ' + participant, 'eye', () => showVoucher(row));
+          eye.append(el('eye-icon').content.cloneNode(true));
+          eye.setAttribute('aria-haspopup', 'dialog');
+          cell(eye);
+        } else {
+          cell('—');
+        }
         cell(money.format(row.monto_centimos / 100));
+        const actions = node('div', '', 'row-actions');
         const button = node('button', row.purging ? 'Reintentar borrado' : 'Ver detalle');
         button.addEventListener('click', () => showRecord(row.id));
-        cell(button);
+        actions.append(button);
+        const remove = iconButton((row.deleted_at ? 'Eliminar definitivamente a ' : 'Mover a la papelera a ') + participant,
+          'danger', () => removeRegistration(row));
+        remove.textContent = '×';
+        remove.setAttribute('aria-haspopup', 'dialog');
+        actions.append(remove);
+        cell(actions);
       }
       fragment.append(tr);
     }
@@ -117,7 +174,7 @@
       render(result, automatic);
       showMessage(notice || (result.total ? '' : 'No se encontraron registros.'));
     } catch (error) {
-      if (!request.signal.aborted) showMessage('No se pudo actualizar la lista. Intenta nuevamente.', true);
+      if (!request.signal.aborted) showMessage(error.message || 'No se pudo actualizar la lista. Intenta nuevamente.', true);
     } finally {
       if (listRequest === request) listRequest = null;
     }
@@ -214,12 +271,13 @@
       el('remove').textContent = row?.purging ? 'Reintentar borrado' : trash ? 'Eliminar definitivamente' : 'Mover a papelera';
       el('restore').hidden = !trash || Boolean(row.purging);
       if (row) {
-        el('title').textContent = 'Inscripción #' + row.numero_orden;
+        el('title').textContent = (trash ? 'Inscripción original #' : 'Inscripción #') + row.numero_orden;
         for (const field of record.querySelectorAll('input, select')) {
           if (Object.hasOwn(row, field.name) && field.type !== 'checkbox') field.value = row[field.name] ?? '';
         }
         const details = [row.id, date.format(new Date(row.fecha_registro)), row.distancia + ' km',
           row.metodo_pago, money.format(row.monto_centimos / 100), row.consentimiento ? 'Con consentimiento' : 'Sin consentimiento'];
+        if (row.numero_original !== row.numero_orden) details.unshift('N.º original ' + row.numero_original);
         if (trash) details.push('En papelera desde ' + date.format(row.deleted_at * 1000));
         if (row.purging) details.push('Borrado incompleto. Reintenta para finalizar.');
         el('details').textContent = details.join(' · ');
@@ -249,37 +307,42 @@
   editor.addEventListener('close', () => {
     detailRequest?.abort();
     selected = null;
-    if (preview) URL.revokeObjectURL(preview);
-    preview = null;
-    el('preview').removeAttribute('src');
-    el('preview').hidden = true;
-    el('voucher').textContent = 'Ver voucher privado';
     record.reset();
   });
-  el('voucher').onclick = async () => {
-    const row = selected;
-    try {
-      if (!preview) {
-        const blob = await api({ id: row.id, action: 'voucher' }, 'GET', null, detailRequest.signal);
-        if (selected !== row || preview) return;
-        preview = URL.createObjectURL(blob);
-        el('preview').src = preview;
-      }
-      el('preview').hidden = !el('preview').hidden;
-      el('voucher').textContent = el('preview').hidden ? 'Ver voucher privado' : 'Ocultar voucher';
-    } catch (error) {
-      if (selected === row) el('error').textContent = error.message;
-    }
-  };
 
-  function ask(question, explanation, final = false) {
+  el('voucher').onclick = () => showVoucher(selected);
+  el('voucher-close').onclick = () => viewer.close();
+  viewer.addEventListener('close', () => {
+    voucherRequest?.abort();
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.removeAttribute('src');
+    preview.hidden = true;
+    el('voucher-person').textContent = '';
+  });
+  async function showVoucher(row) {
+    if (viewer.open || !row) return;
+    const request = new AbortController();
+    voucherRequest = request;
+    el('voucher-person').textContent = row.nombres + ' ' + row.apellidos + ' · DNI ' + row.documento +
+      ' · ' + money.format(row.monto_centimos / 100);
+    el('voucher-status').textContent = 'Cargando voucher…';
+    viewer.showModal();
+    try {
+      const blob = await api({ id: row.id, action: 'voucher' }, 'GET', null, request.signal);
+      if (request.signal.aborted) return;
+      preview.src = URL.createObjectURL(blob);
+      await preview.decode();
+      if (request.signal.aborted) return;
+      el('voucher-status').textContent = '';
+      preview.hidden = false;
+    } catch (error) {
+      if (!request.signal.aborted) el('voucher-status').textContent = 'No se pudo mostrar el voucher. Vuelve a intentarlo.';
+    }
+  }
+
+  function ask(question, explanation) {
     el('question').textContent = question;
     el('explanation').textContent = explanation;
-    el('verification').hidden = !final;
-    el('word').disabled = !final;
-    el('word').required = final;
-    el('word').value = '';
-    el('accept').textContent = final ? 'Eliminar definitivamente' : 'Continuar';
     confirmation.returnValue = '';
     confirmation.showModal();
     return new Promise(resolve => {
@@ -292,20 +355,26 @@
   async function execute(operation) {
     if (working) return;
     working = true;
+    const inEditor = editor.open;
+    main.inert = true;
+    clearTimeout(searchTimer);
+    listRequest?.abort();
     el('error').textContent = '';
     const buttons = editor.querySelectorAll('button');
     for (const button of buttons) button.disabled = true;
     try {
       const notice = await operation();
       if (notice) {
-        editor.close();
-        refresh(notice);
+        if (inEditor) editor.close();
+        await refresh(notice);
       }
     } catch (error) {
-      el('error').textContent = error.message + ' Si el registro cambió, cierra y vuelve a abrir el detalle.';
-      refresh();
+      await refresh();
+      if (inEditor) el('error').textContent = error.message + ' Si el registro cambió, cierra y vuelve a abrir el detalle.';
+      else showMessage(error.message, true);
     } finally {
       for (const button of buttons) button.disabled = false;
+      main.inert = false;
       working = false;
     }
   }
@@ -320,7 +389,7 @@
           data.set(key, value);
         }
         const receipt = await api({}, 'POST', data);
-        return 'Inscripción #' + receipt.numero_orden + ' registrada con pago pendiente.';
+        return 'Inscripción registrada con pago pendiente. N.º original ' + receipt.numero_orden + '.';
       }
       await api({ id: selected.id }, 'PUT', { ...Object.fromEntries(data), revision: selected.revision });
       return 'Cambios guardados.';
@@ -330,23 +399,27 @@
     await api({ id: selected.id }, 'PATCH', { revision: selected.revision, action: 'restaurar' });
     return 'Inscripción restaurada.';
   });
-  el('remove').onclick = () => execute(async () => {
-    const { id, revision, nombres, apellidos, documento, deleted_at } = selected;
+  el('remove').onclick = () => removeRegistration(selected);
+  function removeRegistration(row) {
+    const { id, revision, nombres, apellidos, documento, deleted_at } = row;
     const person = nombres + ' ' + apellidos + ' · DNI ' + documento;
-    if (!deleted_at) {
-      if (!await ask('¿Mover a la papelera?', person + '. Podrás restaurar la inscripción y su voucher.')) return;
-      await api({ id }, 'PATCH', { revision, action: 'papelera', confirm: true });
-      return 'Inscripción en la papelera.';
-    }
-    if (!await ask('¿Eliminar definitivamente?', person + '. Se borrarán los datos y el voucher.')) return;
-    const { token } = await api({ id }, 'PATCH', { revision, action: 'preparar' });
-    if (!await ask('Última confirmación', person + '. Esta acción es irreversible.', true)) return;
-    await api({ id }, 'DELETE', { revision, token, confirm: el('word').value });
-    return 'Inscripción eliminada definitivamente.';
-  });
+    execute(async () => {
+      if (!deleted_at) {
+        if (!await ask('¿Mover esta inscripción a la papelera?', person + '. Podrás restaurarla desde la papelera.')) return;
+        await api({ id }, 'PATCH', { revision, action: 'papelera', confirm: true });
+        return 'Inscripción en la papelera.';
+      }
+      const files = junior() ? 'la inscripción, el voucher y la declaración jurada' : 'la inscripción y el voucher';
+      if (!await ask('¿Eliminar definitivamente la inscripción?',
+        person + '. Se eliminarán ' + files + '. Esta acción es irreversible.')) return;
+      const { token } = await api({ id }, 'PATCH', { revision, action: 'preparar' });
+      await api({ id }, 'DELETE', { revision, token, confirm: true });
+      return 'Inscripción eliminada definitivamente.';
+    });
+  }
 
   function sync() {
-    if (!document.hidden && !listRequest && !working) refresh('', true);
+    if (!document.hidden && !listRequest && !working && !viewer.open && !editor.open) refresh('', true);
   }
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });

@@ -22,22 +22,35 @@ export async function migrate(db) {
 }
 
 const source = 'FROM inscripciones i LEFT JOIN umsha_admin_records a ON a.id = i.id';
-const numbered = source + ' JOIN umsha_inscripcion_orden o ON o.inscripcion_id = i.id';
-const columns = `i.id, o.numero_orden, i.nombres, i.apellidos, i.tipo_documento, i.documento, i.edad, i.ciudad,
+// Numerar antes de filtrar y paginar. El número original queda intacto para el recibo y el historial.
+const numbered = `FROM (
+  SELECT i.*, o.numero_orden AS numero_original,
+    CASE WHEN a.deleted_at IS NULL THEN
+      ROW_NUMBER() OVER (PARTITION BY a.deleted_at IS NULL ORDER BY o.numero_orden)
+    ELSE o.numero_orden END AS numero_orden,
+    COALESCE(a.revision, '0') AS revision, a.deleted_at, COALESCE(a.purging, 0) AS purging
+  ${source} JOIN umsha_inscripcion_orden o ON o.inscripcion_id = i.id
+) i`;
+const columns = `i.id, i.numero_orden, i.numero_original, i.nombres, i.apellidos, i.tipo_documento, i.documento, i.edad, i.ciudad,
   i.celular, i.categoria, i.team, i.distancia, i.monto_centimos, i.metodo_pago, i.estado,
-  i.consentimiento, i.fecha_registro, COALESCE(a.revision, '0') AS revision, a.deleted_at,
-  COALESCE(a.purging, 0) AS purging`;
+  i.consentimiento, i.fecha_registro, i.revision, i.deleted_at, i.purging`;
 
-export function findRegistration(db, id) {
+export function findRegistration(db, id, withOrder = true) {
+  // Consultar el voucher o modificar una fila solo requiere una búsqueda por ID.
+  if (!withOrder) {
+    return db.prepare(`SELECT i.id, i.tipo_documento, i.estado, i.voucher_key,
+      COALESCE(a.revision, '0') AS revision, a.deleted_at, COALESCE(a.purging, 0) AS purging
+      ${source} WHERE i.id = ?`).bind(id).first();
+  }
   return db.prepare(`SELECT ${columns}, i.voucher_key ${numbered} WHERE i.id = ?`).bind(id).first();
 }
 
 function filtered({ trash, query, status, category }) {
-  const conditions = [trash ? 'a.deleted_at IS NOT NULL' : 'a.deleted_at IS NULL'];
+  const conditions = [trash ? 'i.deleted_at IS NOT NULL' : 'i.deleted_at IS NULL'];
   const args = [];
   if (/^#\d+$/.test(query)) {
-    conditions.push('o.numero_orden = ?');
-    args.push(query.slice(1));
+    conditions.push('i.numero_orden = ?');
+    args.push(Number(query.slice(1)));
   } else if (query) {
     conditions.push(`instr(lower(i.nombres || ' ' || i.apellidos || ' ' || i.documento || ' ' ||
       i.ciudad || ' ' || COALESCE(i.team, '') || ' ' || i.celular || ' ' || i.id), lower(?)) > 0`);
@@ -76,7 +89,8 @@ export async function list(db, filters) {
       ? db.prepare(`SELECT l.*, o.numero_orden FROM umsha_admin_log l
           LEFT JOIN umsha_inscripcion_orden o ON o.inscripcion_id = l.registration_id
           ORDER BY l.seq DESC LIMIT ? OFFSET ?`).bind(pageSize, offset)
-      : db.prepare(`SELECT ${columns} ${sql} ORDER BY o.numero_orden DESC LIMIT ? OFFSET ?`).bind(...args, pageSize, offset)
+      : db.prepare(`SELECT ${columns}, i.voucher_key IS NOT NULL AND i.voucher_key <> '' AS hasVoucher
+          ${sql} ORDER BY i.numero_orden ${filters.trash ? 'DESC' : 'ASC'} LIMIT ? OFFSET ?`).bind(...args, pageSize, offset)
   ]);
   return { stats: stats.results[0], total: count.results[0].total, rows: rows.results, pageSize };
 }
@@ -88,7 +102,7 @@ export function logAction(db, actor, action, id = null) {
 
 export async function exportRows(db, filters) {
   const { sql, args } = filtered({ ...filters, trash: false });
-  const result = await db.prepare(`SELECT ${columns} ${sql} ORDER BY o.numero_orden`).bind(...args).all();
+  const result = await db.prepare(`SELECT ${columns} ${sql} ORDER BY i.numero_orden`).bind(...args).all();
   return result.results;
 }
 
@@ -99,7 +113,8 @@ export async function change(db, row, actor, action, data = null, challenge = nu
   const purge = action === 'INICIAR BORRADO';
   const args = [revision, data ? null : deleted, Number(purge), row.id, row.revision];
   let condition = '';
-  if (data) {
+  const paymentOnly = data && !Object.hasOwn(data, 'documento');
+  if (data && !paymentOnly) {
     condition = ` AND NOT EXISTS (SELECT 1 FROM inscripciones WHERE tipo_documento = 'DNI'
       AND documento = ? AND id <> i.id)`;
     args.push(data.documento);
@@ -115,7 +130,11 @@ export async function change(db, row, actor, action, data = null, challenge = nu
       ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, deleted_at = excluded.deleted_at,
         purging = excluded.purging, challenge = NULL, issued_to = NULL, expires = NULL`).bind(...args)
   ];
-  if (data) {
+  if (paymentOnly) {
+    operations.push(db.prepare(`UPDATE inscripciones SET estado = ?
+      WHERE id = ? AND EXISTS (SELECT 1 FROM umsha_admin_records WHERE id = inscripciones.id AND revision = ?)`)
+      .bind(data.estado, row.id, revision));
+  } else if (data) {
     operations.push(db.prepare(`UPDATE inscripciones SET nombres = ?, apellidos = ?, documento = ?,
       edad = ?, ciudad = ?, celular = ?, categoria = ?, team = ?, estado = ?
       WHERE id = ? AND EXISTS (SELECT 1 FROM umsha_admin_records WHERE id = inscripciones.id AND revision = ?)`)

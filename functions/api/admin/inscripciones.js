@@ -79,13 +79,13 @@ async function mutate(context, row, session, actor, junior) {
   const bytes = await readBytes(request, 4096);
   const body = JSON.parse(new TextDecoder().decode(bytes));
   if (!body || body.revision !== row.revision) return conflict();
-  if (junior && request.method === 'PUT') {
-    if (row.deleted_at || !states.includes(body.estado) ||
-        Object.keys(body).some(key => !['revision', 'estado'].includes(key))) return invalid();
+  if (request.method === 'PUT') {
+    const paymentOnly = Object.keys(body).every(key => ['revision', 'estado'].includes(key));
+    if (!paymentOnly) return junior ? invalid() : update(db, row, body, actor);
+    if (row.deleted_at || !states.includes(body.estado)) return invalid();
     const action = 'PAGO · ' + row.estado + ' → ' + body.estado;
-    return await model.change(db, row, actor, action, { ...row, estado: body.estado }) ? json({ ok: true }) : conflict();
+    return await model.change(db, row, actor, action, { estado: body.estado }) ? json({ ok: true }) : conflict();
   }
-  if (request.method === 'PUT') return update(db, row, body, actor);
   if (request.method === 'PATCH') {
     if (body.action === 'preparar' && row.deleted_at) {
       const token = await model.preparePurge(db, row, session);
@@ -96,7 +96,7 @@ async function mutate(context, row, session, actor, junior) {
     if (!trash && !restore) return invalid();
     return await model.change(db, row, actor, trash ? 'A PAPELERA' : 'RESTAURAR') ? json({ ok: true }) : conflict();
   }
-  if (!row.deleted_at || body.confirm !== 'ELIMINAR' || !voucherIdPattern.test(body.token || '')) return invalid();
+  if (!row.deleted_at || body.confirm !== true || !voucherIdPattern.test(body.token || '')) return invalid();
   if (await model.ownedVoucher(env, row) === false) return ownershipError();
   // Bloquear la restauración antes de tocar R2. Si D1 o R2 falla, la papelera permite reintentar.
   const revision = await model.change(db, row, actor, 'INICIAR BORRADO', null, { token: body.token, session });
@@ -110,7 +110,10 @@ export const onRequest = withAdmin(async (context, session) => {
   const params = new URL(request.url).searchParams;
   const junior = params.get('registro') === 'menores';
   const db = junior ? context.env.DJ_MENORES : context.env.INSCRIPCIONES;
-  if (!db || (junior && db === context.env.INSCRIPCIONES)) return json({ error: 'Registro no habilitado.' }, 503);
+  if (junior && (!db || db === context.env.INSCRIPCIONES)) {
+    return json({ error: 'Falta vincular DJ_MENORES a una base D1 independiente en Cloudflare Pages y volver a desplegar el proyecto.' }, 503);
+  }
+  if (!db) return json({ error: 'Registro no habilitado.' }, 503);
   const env = { INSCRIPCIONES: db, VOUCHERS: context.env.VOUCHERS };
   const id = params.get('id');
   const actor = session.slice(0, 12);
@@ -126,7 +129,7 @@ export const onRequest = withAdmin(async (context, session) => {
   }
   if (!['GET', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return methodNotAllowed('GET, POST, PUT, PATCH, DELETE');
   if (!voucherIdPattern.test(id || '')) return invalid();
-  const row = await model.findRegistration(db, id);
+  const row = await model.findRegistration(db, id, request.method === 'GET' && action !== 'voucher');
   if (!row) return json({ error: 'Inscripción no encontrada.' }, 404);
   if (request.method === 'GET') {
     if (action === 'voucher') return voucher(env, row, actor);
