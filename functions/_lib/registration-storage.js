@@ -1,0 +1,127 @@
+const ready = new WeakMap();
+const uploadTimeoutSeconds = 15 * 60;
+
+export function prepareRegistrationStorage(db) {
+  if (!ready.has(db)) {
+    ready.set(db, db.batch([
+      db.prepare(`CREATE TABLE IF NOT EXISTS umsha_inscripcion_limits (
+        scope TEXT PRIMARY KEY,
+        slot INTEGER NOT NULL,
+        hits INTEGER NOT NULL
+      ) WITHOUT ROWID`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS umsha_inscripcion_uploads (
+        voucher_key TEXT PRIMARY KEY,
+        id TEXT NOT NULL,
+        expires_at INTEGER NOT NULL
+      ) WITHOUT ROWID`),
+      db.prepare('CREATE INDEX IF NOT EXISTS umsha_inscripcion_upload_expiry ON umsha_inscripcion_uploads(expires_at)')
+    ]).catch(error => {
+      ready.delete(db);
+      throw error;
+    }));
+  }
+  return ready.get(db);
+}
+
+export async function takeRegistrationSlot(db, ip) {
+  const now = Math.floor(Date.now() / 1000);
+  const window = Math.floor(now / 600);
+  const day = Math.floor(now / 86400);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(day + ':' + ip));
+  // Contadores por grupos acotados de conexiones, sin guardar direcciones IP.
+  const scope = 'client:' + new DataView(digest).getUint16(0);
+  const quota = await db.prepare(`INSERT INTO umsha_inscripcion_limits (scope, slot, hits)
+    SELECT scope, slot, 1 FROM (
+      SELECT ?1 AS scope, ?2 AS slot UNION ALL SELECT 'global', ?3
+    )
+    WHERE NOT EXISTS (
+      SELECT 1 FROM umsha_inscripcion_limits
+      WHERE (scope = ?1 AND slot = ?2 AND hits >= 12)
+         OR (scope = 'global' AND slot = ?3 AND hits >= 3000)
+    )
+    ON CONFLICT(scope) DO UPDATE SET
+      hits = CASE WHEN slot = excluded.slot THEN hits + 1 ELSE 1 END,
+      slot = excluded.slot
+    WHERE slot <= excluded.slot
+    RETURNING scope`).bind(scope, window, day).all();
+  return quota.results.length === 2;
+}
+
+const documentLookup = 'SELECT 1 FROM inscripciones WHERE tipo_documento = ? AND documento = ? LIMIT 1';
+
+async function deleteStagedVoucher(db, bucket, { id, voucher_key: key }) {
+  const object = await bucket.head(key);
+  if (object?.customMetadata?.registrationId === id) await bucket.delete(key);
+  await db.prepare('DELETE FROM umsha_inscripcion_uploads WHERE voucher_key = ? AND id = ?')
+    .bind(key, id).run();
+}
+
+export async function cleanExpiredRegistrationUploads(db, bucket) {
+  try {
+    const { results } = await db.prepare(`SELECT id, voucher_key FROM umsha_inscripcion_uploads
+      WHERE expires_at <= unixepoch() ORDER BY expires_at LIMIT 4`).all();
+    // Un voucher vencido ya no puede incorporarse a una inscripción.
+    for (const upload of results) {
+      await deleteStagedVoucher(db, bucket, upload).catch(() => {
+        console.error('No se pudo limpiar una carga vencida de inscripción.');
+      });
+    }
+  } catch {
+    console.error('No se pudo revisar la limpieza de vouchers de inscripción.');
+  }
+}
+
+export async function storeRegistration(db, bucket, data, bytes, type) {
+  if (await db.prepare(documentLookup).bind(data.tipo_documento, data.documento).first()) return null;
+
+  const id = crypto.randomUUID();
+  const key = 'inscripciones/' + id + '.' + type.extension;
+  await db.prepare(`INSERT INTO umsha_inscripcion_uploads (voucher_key, id, expires_at)
+    VALUES (?, ?, unixepoch() + ?)`).bind(key, id, uploadTimeoutSeconds).run();
+
+  const stored = await bucket.put(key, bytes, {
+    onlyIf: { etagDoesNotMatch: '*' },
+    httpMetadata: { contentType: type.mime },
+    customMetadata: { registrationId: id }
+  });
+  if (!stored) throw new Error('No se pudo guardar el voucher.');
+
+  try {
+    // La escritura y el retiro de la carga pendiente se confirman en la misma transacción.
+    const [insert] = await db.batch([
+      db.prepare(`INSERT INTO inscripciones (
+        id, nombres, apellidos, tipo_documento, documento, edad, ciudad, celular,
+        categoria, team, distancia, monto_centimos, metodo_pago, voucher_key,
+        estado, consentimiento, fecha_registro
+      )
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 'PENDIENTE', 1, ?15
+      FROM umsha_inscripcion_uploads
+      WHERE voucher_key = ?14 AND id = ?1 AND expires_at > unixepoch()
+        AND NOT EXISTS (SELECT 1 FROM inscripciones WHERE tipo_documento = ?4 AND documento = ?5)`)
+        .bind(id, data.nombres, data.apellidos, data.tipo_documento, data.documento, data.edad,
+          data.ciudad, data.celular, data.categoria, data.team, data.distancia, data.monto_centimos,
+          data.metodo_pago, key, new Date().toISOString()),
+      db.prepare(`DELETE FROM umsha_inscripcion_uploads WHERE voucher_key = ?1 AND id = ?2
+        AND EXISTS (SELECT 1 FROM inscripciones WHERE id = ?2 AND voucher_key = ?1)`)
+        .bind(key, id)
+    ]);
+    if (insert.meta.changes === 1) return id;
+  } catch {
+    // Ante una respuesta incierta de D1, la carga pendiente decide si se puede borrar el objeto.
+  }
+
+  try {
+    const expired = await db.prepare(`UPDATE umsha_inscripcion_uploads SET expires_at = 0
+      WHERE voucher_key = ? AND id = ?`).bind(key, id).run();
+    if (expired.meta.changes === 1) await deleteStagedVoucher(db, bucket, { id, voucher_key: key });
+  } catch {
+    // La carga queda identificada para reintentar la limpieza.
+    console.error('No se pudo limpiar un voucher de inscripción tras un fallo.');
+  }
+
+  const confirmed = await db.prepare('SELECT 1 FROM inscripciones WHERE id = ? AND voucher_key = ?')
+    .bind(id, key).first();
+  if (confirmed) return id;
+  if (await db.prepare(documentLookup).bind(data.tipo_documento, data.documento).first()) return null;
+  throw new Error('No se pudo confirmar la inscripción.');
+}

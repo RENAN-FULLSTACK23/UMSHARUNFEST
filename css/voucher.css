@@ -1,0 +1,36 @@
+.voucher-page {
+  min-height: 100svh;
+  background: radial-gradient(ellipse at top, #084384 0%, var(--bg) 68%);
+  padding: clamp(16px, 6vw, 56px);
+}
+.voucher-card {
+  max-width: 620px;
+  margin: auto;
+  padding: clamp(16px, 5vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #06172a;
+}
+.voucher-card > .text-link { margin: 0 0 2rem; }
+.voucher-card h1 { font-size: clamp(2rem, 8vw, 3.6rem); margin-block: .5rem 1rem; }
+.voucher-card h2 { font-size: clamp(1.5rem, 6vw, 2rem); }
+.voucher-card p { color: #cedceb; line-height: 1.5; }
+.voucher-card .kicker { color: var(--lime); }
+.voucher-card label { display: block; margin-bottom: 8px; font-weight: 700; }
+.voucher-card input {
+  width: 100%;
+  color: inherit;
+  background: #050f1b;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  font: inherit;
+}
+.voucher-card input:focus-visible { outline: 2px solid var(--sky); }
+.voucher-card .button { font-size: .875rem; }
+.voucher-card .button:disabled { opacity: .55; cursor: wait; transform: none; }
+.voucher-card button { cursor: pointer; }
+#voucher-help { margin: 8px 0 18px; font-size: .9rem; }
+#voucher-challenge { margin-bottom: 14px; }
+#voucher-feedback { margin-block: 12px 0; }
+.voucher-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }

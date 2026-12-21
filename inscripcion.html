@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050f1b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Inscripción de competidores | UMSHA RUN FEST 2027</title>
+  <link rel="stylesheet" href="css/styles.css?v=8">
+  <link rel="stylesheet" href="css/inscripcion.css">
+  <script src="js/inscripcion.js" defer></script>
+</head>
+<body class="registration-page">
+  <header class="registration-header wrap">
+    <a class="brand" href="./" aria-label="UMSHA RUN FEST, inicio"><span>UMSHA</span><strong>RUN<span>FEST</span></strong><small>RIOJA · PERÚ</small></a>
+    <a class="registration-back" href="./#inscripcion"><span aria-hidden="true">←</span> Volver al evento</a>
+  </header>
+
+  <main class="registration-layout wrap">
+    <section class="registration-intro" aria-labelledby="registration-title">
+      <div class="registration-visual">
+        <p class="kicker">RIOJA · SAN MARTÍN</p>
+        <h1 id="registration-title">Inscripción<br><em>de competidores</em></h1>
+        <p>24 de enero de 2027 <span aria-hidden="true">/</span> 6 kilómetros</p>
+      </div>
+      <div class="registration-notice">
+        <strong>Inscripción y pago</strong>
+        <p>Ten a mano tu voucher. Después de inscribirte, la organización revisará el comprobante de pago.</p>
+      </div>
+    </section>
+
+    <form class="registration-form" id="registration-form" method="post" action="/api/inscripciones" enctype="multipart/form-data">
+      <input type="hidden" name="tipo_documento" value="DNI">
+      <input type="hidden" name="distancia" value="6">
+      <p class="registration-required">Los campos con <span aria-hidden="true">*</span> son obligatorios.</p>
+      <fieldset>
+        <legend>Datos del competidor</legend>
+        <div class="registration-fields">
+          <div class="registration-field">
+            <label for="given-name">Nombres <span aria-hidden="true">*</span></label>
+            <input id="given-name" name="nombres" type="text" autocomplete="given-name" maxlength="60" required aria-describedby="given-name-error">
+            <p class="field-error" id="given-name-error" hidden></p>
+          </div>
+          <div class="registration-field">
+            <label for="family-name">Apellidos <span aria-hidden="true">*</span></label>
+            <input id="family-name" name="apellidos" type="text" autocomplete="family-name" maxlength="60" required aria-describedby="family-name-error">
+            <p class="field-error" id="family-name-error" hidden></p>
+          </div>
+          <div class="registration-field">
+            <label for="dni">DNI <span aria-hidden="true">*</span></label>
+            <input id="dni" name="documento" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required aria-describedby="dni-hint dni-error">
+            <small id="dni-hint">8 dígitos</small>
+            <p class="field-error" id="dni-error" hidden></p>
+          </div>
+          <div class="registration-field">
+            <label for="birth-date">Fecha de nacimiento <span aria-hidden="true">*</span></label>
+            <input id="birth-date" name="fecha_nacimiento" type="date" autocomplete="bday" min="1906-01-25" max="2009-01-24" required aria-describedby="birth-date-error">
+            <p class="field-error" id="birth-date-error" hidden></p>
+          </div>
+          <div class="registration-field">
+            <label for="category">Categoría <span aria-hidden="true">*</span></label>
+            <select id="category" name="categoria" required aria-describedby="category-error">
+              <option value="">Selecciona una opción</option>
+              <option value="MUJERES LIBRE">Mujeres Libre</option>
+              <option value="VARONES LIBRE">Varones Libre</option>
+            </select>
+            <p class="field-error" id="category-error" hidden></p>
+          </div>
+          <div class="registration-field">
+            <label for="origin">Lugar de procedencia <span aria-hidden="true">*</span></label>
+            <input id="origin" name="ciudad" type="text" maxlength="100" placeholder="Ej. Rioja, San Martín" required aria-describedby="origin-error">
+            <p class="field-error" id="origin-error" hidden></p>
+          </div>
+          <div class="registration-field registration-wide">
+            <label for="club">Club o equipo <small>Opcional</small></label>
+            <input id="club" name="team" type="text" maxlength="100" aria-describedby="club-error">
+            <p class="field-error" id="club-error" hidden></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contacto</legend>
+        <div class="registration-fields">
+          <div class="registration-field registration-wide">
+            <label for="phone">Celular <span aria-hidden="true">*</span></label>
+            <input id="phone" name="celular" type="tel" autocomplete="tel" maxlength="24" placeholder="Ej. +51 912 345 678" required aria-describedby="phone-error">
+            <p class="field-error" id="phone-error" hidden></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Comprobante de pago</legend>
+        <div class="registration-fields">
+          <div class="registration-field">
+            <label for="amount">Monto pagado <span aria-hidden="true">*</span></label>
+            <select id="amount" name="monto_centimos" required aria-describedby="amount-error">
+              <option value="">Selecciona el monto</option>
+              <option value="3500">S/ 35 · Preventa</option>
+              <option value="4500">S/ 45 · Regular</option>
+            </select>
+            <p class="field-error" id="amount-error" hidden></p>
+          </div>
+          <div class="registration-field">
+            <label for="payment-method">Método de pago <span aria-hidden="true">*</span></label>
+            <select id="payment-method" name="metodo_pago" required aria-describedby="payment-method-error">
+              <option value="">Selecciona el método</option>
+              <option value="YAPE">Yape</option>
+              <option value="PLIN">Plin</option>
+              <option value="TRANSFERENCIA">Transferencia bancaria</option>
+            </select>
+            <p class="field-error" id="payment-method-error" hidden></p>
+          </div>
+          <div class="registration-field registration-wide registration-upload">
+            <label for="receipt">Voucher de pago <span aria-hidden="true">*</span></label>
+            <input id="receipt" name="voucher" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required aria-describedby="receipt-hint receipt-error">
+            <small id="receipt-hint">JPG, PNG o WebP · Hasta 5 MB</small>
+            <p class="field-error" id="receipt-error" hidden></p>
+            <figure class="registration-preview" id="receipt-preview" hidden>
+              <img id="receipt-image" alt="Vista previa del comprobante seleccionado">
+              <figcaption>
+                <span id="receipt-name"></span>
+                <button type="button" id="receipt-remove">Quitar voucher</button>
+              </figcaption>
+            </figure>
+            <p id="receipt-status" class="registration-status" role="status"></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Condiciones de participación</legend>
+        <p class="registration-conditions" id="conditions">Debes tener al menos 18 años el día de la carrera. La inscripción queda sujeta a la validación del pago por los organizadores.</p>
+        <div class="registration-field">
+            <label class="registration-check" for="terms"><input id="terms" name="consentimiento" value="1" type="checkbox" required aria-describedby="conditions terms-error"> <span>Acepto las condiciones y autorizo a la organización a usar mis datos para gestionar mi inscripción y verificar mi pago. <span aria-hidden="true">*</span></span></label>
+          <p class="field-error" id="terms-error" hidden></p>
+        </div>
+      </fieldset>
+
+      <button class="button primary registration-submit" id="registration-submit" type="submit" disabled>Inscribirme</button>
+      <p class="registration-status" id="registration-status" role="status" tabindex="-1"></p>
+      <noscript><p>Activa JavaScript para enviar la inscripción.</p></noscript>
+    </form>
+  </main>
+</body>
+</html>
