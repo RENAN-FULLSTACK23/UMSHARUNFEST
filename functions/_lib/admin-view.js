@@ -9,8 +9,8 @@ export const adminView = `<!doctype html>
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
   <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
-  <link rel="stylesheet" href="/css/admin.css">
-  <script src="/js/admin.js?v=2" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=2">
+  <script src="/js/admin.js?v=3" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
@@ -20,6 +20,10 @@ export const adminView = `<!doctype html>
 <main class="wrap">
   <div class="row heading">
     <h1>Inscripciones <em>2027</em></h1>
+    <select id="registry" aria-label="Registro de inscripciones">
+      <option value="adultos">Adultos</option>
+      <option value="menores">Infantil y Juvenil Libre · DJ</option>
+    </select>
     <button id="new" class="accent">+ Nuevo inscrito</button>
   </div>
   <dl class="stats" aria-label="Resumen de inscripciones activas">
@@ -60,17 +64,17 @@ export const adminView = `<!doctype html>
       <label>Nombres<input name="nombres" required maxlength="60"></label>
       <label>Apellidos<input name="apellidos" required maxlength="60"></label>
       <label>DNI<input name="documento" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric"></label>
-      <label data-new>Fecha de nacimiento<input name="fecha_nacimiento" type="date" min="1906-01-25" max="2009-01-24" required></label>
-      <label data-saved>Edad al día de la carrera<input name="edad" type="number" min="18" max="120" required></label>
+      <label>Edad al día de la carrera<input name="edad" type="number" min="18" max="120" required></label>
       <label>Celular<input name="celular" type="tel" maxlength="24" required></label>
       <label>Ciudad<input name="ciudad" maxlength="100" required></label>
-      <label>Categoría<select name="categoria" required><option value="">Elegir categoría</option>${categories}</select></label>
+      <label>Categoría<select name="categoria" required><option value="">Elegir categoría</option>${categories}<option hidden value="INFANTIL Y JUVENIL LIBRE">Infantil y Juvenil Libre</option></select></label>
       <label>Equipo (opcional)<input name="team" maxlength="100"></label>
       <label data-saved>Estado del pago<select name="estado" required>${states}</select></label>
       <label class="wide" data-new>Voucher · JPG, JPEG, PNG o WebP hasta 5 MB<input type="file" name="voucher" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required></label>
       <label class="wide check" data-new><input type="checkbox" name="consentimiento" value="1" required> El participante aceptó las condiciones y autorizó el uso de sus datos.</label>
     </fieldset>
     <button type="button" id="voucher" hidden>Ver voucher privado</button>
+    <button type="button" id="declaration" hidden>Descargar declaración jurada</button>
     <img id="preview" alt="Comprobante de pago" hidden>
     <div class="row actions">
       <button type="button" class="danger" id="remove" hidden>Mover a papelera</button>

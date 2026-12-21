@@ -18,9 +18,10 @@
   <meta property="og:image:height" content="512">
   <meta property="og:image:alt" content="El mono de UMSHA RUN FEST con un balde junto al árbol de carnaval">
   <link rel="stylesheet" href="css/styles.css?v=9">
-  <link rel="stylesheet" href="css/inscripcion.css?v=3">
-  <script src="js/registration-media.js" defer></script>
-  <script type="module" src="js/inscripcion.js?v=4"></script>
+  <link rel="stylesheet" href="css/inscripcion.css?v=4">
+  <link rel="stylesheet" href="css/declaration.css">
+  <script src="js/registration-media.js?v=2" defer></script>
+  <script type="module" src="js/inscripcion.js?v=5"></script>
 </head>
 <body class="registration-page">
   <header class="registration-header wrap">
@@ -82,9 +83,10 @@
             <p class="field-error" id="dni-error" hidden></p>
           </div>
           <div class="registration-field">
-            <label for="birth-date">Fecha de nacimiento <span aria-hidden="true">*</span></label>
-            <input id="birth-date" name="fecha_nacimiento" type="date" autocomplete="bday" min="1906-01-25" max="2009-01-24" required aria-describedby="birth-date-error">
-            <p class="field-error" id="birth-date-error" hidden></p>
+            <label for="age">Edad al día de la carrera <span aria-hidden="true">*</span></label>
+            <input id="age" name="edad" type="number" inputmode="numeric" min="10" max="120" required aria-describedby="age-hint age-error">
+            <small id="age-hint">Años cumplidos al 24 de enero de 2027</small>
+            <p class="field-error" id="age-error" hidden></p>
           </div>
           <div class="registration-field">
             <label for="category">Categoría <span aria-hidden="true">*</span></label>
@@ -92,6 +94,7 @@
               <option value="">Selecciona una opción</option>
               <option value="MUJERES LIBRE">Mujeres Libre</option>
               <option value="VARONES LIBRE">Varones Libre</option>
+              <option value="INFANTIL Y JUVENIL LIBRE">Infantil y Juvenil Libre</option>
             </select>
             <p class="field-error" id="category-error" hidden></p>
           </div>
@@ -99,6 +102,11 @@
             <label for="origin">Lugar de procedencia <span aria-hidden="true">*</span></label>
             <input id="origin" name="ciudad" type="text" maxlength="100" placeholder="Ej. Rioja, San Martín" required aria-describedby="origin-error">
             <p class="field-error" id="origin-error" hidden></p>
+          </div>
+          <div id="dj-summary" class="registration-wide" hidden>
+            <strong>Declaración jurada del responsable</strong>
+            <p id="dj-state" role="status"></p>
+            <button type="button" id="dj-open" aria-haspopup="dialog" aria-controls="dj-dialog">Completar declaración</button>
           </div>
           <div class="registration-field registration-wide">
             <label for="club">Club o equipo <small>Opcional</small></label>
@@ -109,7 +117,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>Contacto</legend>
+        <legend>Contacto (Grupo de WhatsApp)</legend>
         <div class="registration-fields">
           <div class="registration-field registration-wide">
             <label for="phone">Celular <span aria-hidden="true">*</span></label>
@@ -124,10 +132,10 @@
         <div class="registration-fields">
           <input type="hidden" name="monto_centimos" value="3500">
           <input type="hidden" name="metodo_pago" value="YAPE">
-          <section class="yape-card registration-wide" aria-label="Pago de preventa por Yape">
+          <section class="yape-card registration-wide" aria-label="Pago por Yape">
             <div class="yape-card-top">
               <img src="ImagenesApoyo/others/yape.jpg" width="60" height="60" alt="Yape">
-              <p>Preventa<strong>S/ 35</strong></p>
+              <p><span id="price-label">Preventa</span><strong id="price">S/ 35</strong></p>
             </div>
             <dl>
               <dt>Número de Yape</dt>
@@ -155,9 +163,9 @@
 
       <fieldset>
         <legend>Condiciones de participación</legend>
-        <p class="registration-conditions" id="conditions">Debes tener al menos 18 años el día de la carrera. La inscripción queda sujeta a la validación del pago por los organizadores.</p>
+        <p class="registration-conditions" id="conditions"><span id="age-rule">Infantil y Juvenil Libre admite de 10 a 16 años. Las categorías de adultos admiten desde los 18 años.</span> La inscripción queda sujeta a la validación del pago por los organizadores.</p>
         <div class="registration-field">
-            <label class="registration-check" for="terms"><input id="terms" name="consentimiento" value="1" type="checkbox" required aria-describedby="conditions terms-error"> <span>Acepto las condiciones y autorizo a la organización a usar mis datos para gestionar mi inscripción y verificar mi pago. <span aria-hidden="true">*</span></span></label>
+            <label class="registration-check" for="terms"><input id="terms" name="consentimiento" value="1" type="checkbox" required aria-describedby="conditions terms-error"> <span>Acepto las condiciones y autorizo a la organización a usar los datos proporcionados para gestionar la inscripción, verificar el pago y atender emergencias. <span aria-hidden="true">*</span></span></label>
           <p class="field-error" id="terms-error" hidden></p>
         </div>
       </fieldset>
@@ -167,5 +175,88 @@
       <noscript><p>Activa JavaScript para enviar la inscripción.</p></noscript>
     </form>
   </main>
+  <dialog id="dj-dialog" aria-labelledby="dj-title">
+    <header class="registration-dialog-bar">
+      <h2 id="dj-title">Declaración jurada de autorización</h2>
+      <button type="button" id="dj-close" aria-label="Volver a la inscripción">Cerrar <span aria-hidden="true">×</span></button>
+    </header>
+    <div class="dj-layout">
+      <form id="dj-form" class="registration-form" autocomplete="off" method="dialog">
+        <div class="dj-child">
+          <strong>Infantil y Juvenil Libre · 10 a 16 años</strong>
+          <p id="dj-participant"></p>
+          <button type="button" id="dj-edit">Editar datos del menor</button>
+        </div>
+        <fieldset>
+          <legend>Adulto responsable</legend>
+          <div class="registration-fields">
+            <div class="registration-field registration-wide">
+              <label for="dj-name">Nombres y apellidos</label>
+              <input id="dj-name" name="tutor_nombre" maxlength="80" required>
+            </div>
+            <div class="registration-field">
+              <label for="dj-dni">DNI del responsable</label>
+              <input id="dj-dni" name="tutor_dni" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required>
+            </div>
+            <div class="registration-field">
+              <label for="dj-relation">Vínculo con el menor</label>
+              <select id="dj-relation" name="tutor_vinculo" required>
+                <option value="">Selecciona</option><option>Madre</option><option>Padre</option><option>Tutor legal</option>
+              </select>
+            </div>
+            <div class="registration-field registration-wide">
+              <label for="dj-phone">Celular del responsable</label>
+              <input id="dj-phone" name="tutor_celular" type="tel" maxlength="18" required>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Contacto de emergencia</legend>
+          <div class="registration-fields">
+            <div class="registration-field registration-wide">
+              <label for="dj-contact">Nombres y apellidos</label>
+              <input id="dj-contact" name="emergencia_nombre" maxlength="78" required>
+            </div>
+            <div class="registration-field registration-wide">
+              <label for="dj-emergency">Teléfono de emergencia</label>
+              <input id="dj-emergency" name="emergencia_telefono" type="tel" maxlength="18" required>
+            </div>
+            <div class="registration-field">
+              <label for="dj-place">Lugar de la declaración</label>
+              <input id="dj-place" name="lugar_firma" maxlength="49" required>
+            </div>
+            <div class="registration-field">
+              <label for="dj-date">Fecha</label>
+              <input id="dj-date" name="fecha_firma" readonly>
+            </div>
+          </div>
+        </fieldset>
+        <div class="registration-field dj-consent">
+          <label class="registration-check" for="dj-accept">
+            <input type="checkbox" id="dj-accept" name="acepta_dj" value="1" required disabled>
+            <span>Declaro bajo juramento que soy mayor de edad y que puedo representar al menor. He leído y acepto los términos de la declaración jurada, confirmo que los datos son verídicos y autorizo su participación en la carrera.</span>
+          </label>
+        </div>
+        <p id="dj-notice" role="status"></p>
+        <button class="button primary registration-submit" id="dj-confirm" type="submit" disabled>Confirmar declaración</button>
+        <p class="dj-help">La declaración se enviará con la inscripción y el voucher. La tarifa es de S/ 25 por menor.</p>
+      </form>
+      <section class="dj-document" aria-label="Vista previa de la declaración jurada">
+        <div class="dj-tools">
+          <a id="dj-original" href="DJ_2/DJ_UMSHA_2027_Infantil_Juvenil_10-16.pdf" target="_blank" rel="noopener">PDF original ↗</a>
+          <button id="dj-zoom" type="button" aria-pressed="false">Ampliar</button>
+          <button id="dj-copy" type="button" disabled>Descargar copia</button>
+        </div>
+        <div id="dj-scroll" tabindex="0" role="region" aria-label="Documento desplazable">
+          <div class="dj-sheet">
+            <img id="dj-page" alt="Declaración jurada de autorización. Consulta el PDF original para leer todos los compromisos.">
+            <canvas id="dj-values" aria-hidden="true"></canvas>
+            <img id="dj-stamp" alt="Sello de aceptación del responsable" hidden>
+          </div>
+        </div>
+        <p id="dj-loading" role="status"></p>
+      </section>
+    </div>
+  </dialog>
 </body>
 </html>

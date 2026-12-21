@@ -1,4 +1,6 @@
 import { openRegistrationDraft } from './registration-draft.js';
+import { initDeclaration } from './declaration.js';
+import { ageError, namePattern, validPhone } from './registration-rules.js';
 
 (async () => {
   const form = document.getElementById('registration-form');
@@ -20,12 +22,17 @@ import { openRegistrationDraft } from './registration-draft.js';
   let previewUrl;
   let receiptError = '';
   let sending = false;
+  const declaration = initDeclaration(form, (junior, ready) => {
+    if (sending) return;
+    submit.disabled = junior && !ready;
+    submit.textContent = junior ? 'Enviar inscripción y declaración' : 'Inscribirme';
+  });
 
   const missing = {
     'given-name': 'Ingresa tus nombres.',
     'family-name': 'Ingresa tus apellidos.',
     dni: 'Ingresa tu DNI.',
-    'birth-date': 'Ingresa tu fecha de nacimiento.',
+    age: 'Ingresa tu edad al día de la carrera.',
     category: 'Selecciona una categoría.',
     origin: 'Ingresa tu lugar de procedencia.',
     phone: 'Ingresa tu número de celular.',
@@ -38,15 +45,15 @@ import { openRegistrationDraft } from './registration-draft.js';
     if (field === receipt) return receiptError || (selectedVoucher ? '' : missing.receipt);
     if (field.validity.valueMissing || !value) return missing[field.id];
     switch (field.id) {
+      case 'given-name':
+      case 'family-name':
+        return namePattern.test(value.normalize('NFC').replace(/ +/g, ' ')) ? '' : 'Revisa el nombre o apellido.';
       case 'dni':
         return /^[0-9]{8}$/.test(value) ? '' : 'El DNI debe tener exactamente 8 dígitos.';
-      case 'birth-date':
-        if (field.validity.rangeUnderflow) return 'Revisa tu fecha de nacimiento.';
-        return field.validity.rangeOverflow ? 'Debes tener 18 años cumplidos el día de la carrera.' : '';
+      case 'age':
+        return ageError(value, form.elements.categoria.value);
       case 'phone': {
-        const digits = value.replace(/\D/g, '');
-        return /^\+?[\d ()-]+$/.test(value) && digits.length >= 7 && digits.length <= 15
-          ? '' : 'Ingresa un número válido con 7 a 15 dígitos.';
+        return validPhone(value) ? '' : 'Ingresa un número válido con 7 a 15 dígitos.';
       }
       default:
         return '';
@@ -164,6 +171,10 @@ import { openRegistrationDraft } from './registration-draft.js';
   }
   const club = form.elements.namedItem('team');
   club.addEventListener('input', () => showError(club, ''));
+  form.elements.categoria.addEventListener('change', () => {
+    const age = form.elements.edad;
+    if (age.value) showError(age, validate(age));
+  });
 
   function fieldValue(field) {
     return field.type === 'checkbox' ? field.checked : field.value;
@@ -206,6 +217,7 @@ import { openRegistrationDraft } from './registration-draft.js';
       return;
     }
     const data = new FormData(form);
+    if (!declaration.appendTo(data)) return;
     data.set('voucher', selectedVoucher, selectedVoucher.name);
     sending = true;
     submit.disabled = true;
@@ -222,6 +234,7 @@ import { openRegistrationDraft } from './registration-draft.js';
       if (response.status === 201 && result?.estado === 'PENDIENTE' &&
           /^[0-9a-f-]{36}$/i.test(result.id)) {
         form.reset();
+        declaration.reset();
         for (const field of draftFields) observedValues.set(field.name, fieldValue(field));
         fileCheck++;
         selectedVoucher = null;
@@ -254,9 +267,8 @@ import { openRegistrationDraft } from './registration-draft.js';
       status.textContent = 'No se pudo confirmar el envío. Revisa tu conexión e inténtalo de nuevo.';
     } finally {
       fieldsets.forEach(fieldset => { fieldset.disabled = false; });
-      submit.disabled = false;
-      submit.textContent = 'Inscribirme';
       sending = false;
+      declaration.sync();
     }
     (invalid || status).focus();
   });
@@ -284,5 +296,5 @@ import { openRegistrationDraft } from './registration-draft.js';
     draftUnavailable();
   }
   fieldsets.forEach(fieldset => { fieldset.disabled = false; });
-  submit.disabled = false;
+  declaration.reset();
 })();

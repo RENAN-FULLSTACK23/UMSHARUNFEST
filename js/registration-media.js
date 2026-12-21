@@ -3,7 +3,7 @@
   if (dialog) {
     document.documentElement.classList.add('registration-embedded');
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !document.fullscreenElement) {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.fullscreenElement && !document.querySelector('dialog[open]')) {
         event.preventDefault();
         dialog.close();
       }

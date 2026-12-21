@@ -143,6 +143,17 @@ export async function storeRegistration(db, bucket, data, bytes, type, proof, ac
         SELECT ?, 'ALTA MANUAL', id FROM inscripciones WHERE id = ? AND voucher_key = ?`)
         .bind(actor, id, key));
     }
+    if (data.dj) {
+      const dj = data.dj;
+      // La declaración, la inscripción y la confirmación de la carga comparten la misma transacción D1.
+      statements.push(db.prepare(`INSERT INTO declaraciones (
+        inscripcion_id, tutor_nombre, tutor_dni, tutor_vinculo, tutor_celular,
+        emergencia_nombre, emergencia_telefono, lugar_firma, fecha_firma, version_pdf, aceptada, recibida_en
+      ) SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, fecha_registro
+        FROM inscripciones WHERE id = ? AND voucher_key = ?`)
+        .bind(dj.tutor_nombre, dj.tutor_dni, dj.tutor_vinculo, dj.tutor_celular,
+          dj.emergencia_nombre, dj.emergencia_telefono, dj.lugar_firma, dj.fecha_firma, dj.version_pdf, id, key));
+    }
     const [, , confirmation] = await db.batch(statements);
     if (confirmation.results.length) return confirmation.results[0];
   } catch {

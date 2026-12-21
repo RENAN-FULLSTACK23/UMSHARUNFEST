@@ -1,4 +1,5 @@
 import { imageType, MAX_BYTES } from './voucher-images.js';
+import { ageError, juniorCategory, limaDate, namePattern, pdfVersion, textPattern, validPhone } from '../../js/registration-rules.js';
 import { BodyTooLarge, InvalidBody, json, methodNotAllowed, readBytes } from './vouchers.js';
 import {
   cleanExpiredRegistrationUploads, prepareRegistrationStorage, storeRegistration, takeRegistrationSlot
@@ -6,12 +7,12 @@ import {
 
 const maxFormBytes = MAX_BYTES + 16 * 1024;
 const raceDate = '2027-01-24';
-const namePattern = /^\p{L}[\p{L}\p{M}]*(?:[ .’'-]\p{L}[\p{L}\p{M}]*)*\.?$/u;
-const textPattern = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,’'()&+/#-]+$/u;
 const fields = new Set([
-  'nombres', 'apellidos', 'tipo_documento', 'documento', 'fecha_nacimiento', 'ciudad',
+  'nombres', 'apellidos', 'tipo_documento', 'documento', 'edad', 'fecha_nacimiento', 'ciudad',
   'celular', 'categoria', 'team', 'distancia', 'monto_centimos', 'metodo_pago', 'consentimiento', 'voucher'
 ]);
+const juniorFields = new Set([...fields, 'tutor_nombre', 'tutor_dni', 'tutor_vinculo', 'tutor_celular',
+  'emergencia_nombre', 'emergencia_telefono', 'lugar_firma', 'fecha_firma', 'version_pdf', 'acepta_dj']);
 
 export class InvalidField extends Error {
   constructor(field, message) {
@@ -51,16 +52,37 @@ function getAge(value) {
   }
   const hadBirthday = raceDate.slice(5) >= value.slice(5);
   const age = Number(raceDate.slice(0, 4)) - date.getUTCFullYear() - (hadBirthday ? 0 : 1);
-  if (age < 18 || age > 120) {
-    throw new InvalidField('fecha_nacimiento', 'Debes tener entre 18 y 120 años el día de la carrera.');
-  }
   return age;
+}
+
+function declarationData(form, participant) {
+  function phone(field) {
+    const message = 'Ingresa un teléfono válido en la declaración jurada.';
+    const value = getText(form, field, 18, message);
+    if (!validPhone(value)) throw new InvalidField(field, message);
+    return value;
+  }
+  getChoice(form, 'acepta_dj', ['1'], 'El responsable debe aceptar la declaración jurada.');
+  const dni = getPattern(form, 'tutor_dni', 8, /^\d{8}$/, 'Revisa el DNI del responsable.');
+  if (dni === participant.documento) throw new InvalidField('tutor_dni', 'El responsable y el menor deben tener DNI distintos.');
+  return {
+    tutor_nombre: getPattern(form, 'tutor_nombre', 80, namePattern, 'Revisa el nombre del responsable.'),
+    tutor_dni: dni,
+    tutor_vinculo: getChoice(form, 'tutor_vinculo', ['Madre', 'Padre', 'Tutor legal'], 'Indica tu vínculo con el menor.'),
+    tutor_celular: phone('tutor_celular'),
+    emergencia_nombre: getPattern(form, 'emergencia_nombre', 78, namePattern, 'Revisa el nombre del contacto de emergencia.'),
+    emergencia_telefono: phone('emergencia_telefono'),
+    lugar_firma: getPattern(form, 'lugar_firma', 49, textPattern, 'Indica el lugar de la declaración.'),
+    fecha_firma: getChoice(form, 'fecha_firma', [limaDate()], 'La fecha cambió. Vuelve a aceptar la declaración.'),
+    version_pdf: getChoice(form, 'version_pdf', [pdfVersion], 'La declaración cambió. Recarga la página y revísala.')
+  };
 }
 
 const editable = new Set(['nombres', 'apellidos', 'documento', 'edad', 'ciudad', 'celular', 'categoria', 'team']);
 
 export function registrationData(form, editing = false) {
-  const allowed = editing ? editable : fields;
+  const junior = !editing && form.get('categoria') === juniorCategory;
+  const allowed = editing ? editable : junior ? juniorFields : fields;
   const seen = new Set();
   for (const field of form.keys()) {
     if (!allowed.has(field) || seen.has(field)) {
@@ -69,27 +91,32 @@ export function registrationData(form, editing = false) {
     seen.add(field);
   }
 
+  // La alta manual y las versiones anteriores del formulario aún envían la fecha.
+  if (form.has('fecha_nacimiento') && form.has('edad')) throw new InvalidField('edad', 'Indica solo la edad.');
+  const age = form.has('fecha_nacimiento')
+    ? String(getAge(getText(form, 'fecha_nacimiento', 10, 'Ingresa tu fecha de nacimiento.')))
+    : form.get('edad');
+  const category = getChoice(form, 'categoria', junior ? [juniorCategory] : ['MUJERES LIBRE', 'VARONES LIBRE'], 'Selecciona una categoría válida.');
+  const error = ageError(age, category);
+  if (error) throw new InvalidField(form.has('fecha_nacimiento') ? 'fecha_nacimiento' : 'edad', error);
   const phoneError = 'Ingresa un celular válido con 7 a 15 dígitos.';
   const data = {
     nombres: getPattern(form, 'nombres', 60, namePattern, 'Ingresa nombres válidos.'),
     apellidos: getPattern(form, 'apellidos', 60, namePattern, 'Ingresa apellidos válidos.'),
     tipo_documento: editing ? 'DNI' : getChoice(form, 'tipo_documento', ['DNI'], 'El tipo de documento debe ser DNI.'),
     documento: getPattern(form, 'documento', 8, /^\d{8}$/, 'El DNI debe tener exactamente 8 dígitos.'),
-    edad: editing ? Number(form.get('edad')) : getAge(getText(form, 'fecha_nacimiento', 10, 'Ingresa tu fecha de nacimiento.')),
+    edad: Number(age),
     ciudad: getPattern(form, 'ciudad', 100, textPattern, 'Ingresa una ciudad válida.'),
     celular: getPattern(form, 'celular', 24, /^\+?[\d ()-]+$/, phoneError).replace(/[ ()-]/g, ''),
-    categoria: getChoice(form, 'categoria', ['MUJERES LIBRE', 'VARONES LIBRE'], 'Selecciona una categoría válida.'),
+    categoria: category,
     team: getPattern(form, 'team', 100, textPattern, 'Ingresa un nombre de equipo válido.', true)
   };
   if (!/^\+?\d{7,15}$/.test(data.celular)) throw new InvalidField('celular', phoneError);
-  if (editing) {
-    if (!/^\d{2,3}$/.test(form.get('edad')) || data.edad < 18 || data.edad > 120) {
-      throw new InvalidField('edad', 'Ingresa la edad al día de la carrera, entre 18 y 120 años.');
-    }
-    return data;
-  }
+  if (editing) return data;
+  if (junior) data.dj = declarationData(form, data);
   data.distancia = Number(getChoice(form, 'distancia', ['6'], 'La distancia de esta carrera es de 6 km.'));
-  data.monto_centimos = Number(getChoice(form, 'monto_centimos', ['3500'], 'La preventa cuesta S/ 35.'));
+  data.monto_centimos = Number(getChoice(form, 'monto_centimos', [junior ? '2500' : '3500'],
+    junior ? 'La tarifa por menor es S/ 25.' : 'La preventa cuesta S/ 35.'));
   data.metodo_pago = getChoice(form, 'metodo_pago', ['YAPE'], 'El pago de preventa se realiza por Yape.');
   getChoice(form, 'consentimiento', ['1'], 'Acepta las condiciones para continuar.');
   return data;
@@ -133,6 +160,13 @@ export async function submitRegistration(context, actor = null) {
     const form = await new Response(body, { headers: { 'Content-Type': contentType } }).formData().catch(() => null);
     if (!form) return json({ error: 'No se pudo leer el formulario. Selecciona el voucher e inténtalo de nuevo.' }, 400);
     const data = registrationData(form);
+    if (data.dj && actor) return json({ error: 'El responsable debe inscribir al menor en el formulario público.' }, 400);
+    const storage = data.dj ? env.DJ_MENORES : db;
+    if (data.dj) {
+      if (!storage || storage === db) return json({ error: 'El registro de menores aún no está habilitado. Contacta a la organización.' }, 503);
+      await prepareRegistrationStorage(storage);
+      context.waitUntil(cleanExpiredRegistrationUploads(storage, bucket));
+    }
     const file = form.get('voucher');
     if (!(file instanceof Blob) || !file.size) throw new InvalidField('voucher', 'Selecciona la imagen de tu voucher.');
     if (file.size > MAX_BYTES) return json({ field: 'voucher', error: 'El voucher supera el máximo de 5 MB.' }, 413);
@@ -144,7 +178,7 @@ export async function submitRegistration(context, actor = null) {
     }
 
     const proof = await submissionProof(token, data, bytes);
-    const receipt = await storeRegistration(db, bucket, data, bytes, type, proof, actor);
+    const receipt = await storeRegistration(storage, bucket, data, bytes, type, proof, actor);
     if (!receipt) {
       return json({ field: 'documento', error: 'Este DNI ya tiene una inscripción. Si necesitas ayuda, contacta a la organización.' }, 409);
     }

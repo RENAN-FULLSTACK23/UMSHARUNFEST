@@ -72,13 +72,19 @@ async function update(db, row, body, actor) {
   return await model.change(db, row, actor, action, data) ? json({ ok: true }) : conflict();
 }
 
-async function mutate(context, row, session, actor) {
+async function mutate(context, row, session, actor, junior) {
   const { env, request } = context;
   const db = env.INSCRIPCIONES;
   if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return invalid();
   const bytes = await readBytes(request, 4096);
   const body = JSON.parse(new TextDecoder().decode(bytes));
   if (!body || body.revision !== row.revision) return conflict();
+  if (junior && request.method === 'PUT') {
+    if (row.deleted_at || !states.includes(body.estado) ||
+        Object.keys(body).some(key => !['revision', 'estado'].includes(key))) return invalid();
+    const action = 'PAGO · ' + row.estado + ' → ' + body.estado;
+    return await model.change(db, row, actor, action, { ...row, estado: body.estado }) ? json({ ok: true }) : conflict();
+  }
   if (request.method === 'PUT') return update(db, row, body, actor);
   if (request.method === 'PATCH') {
     if (body.action === 'preparar' && row.deleted_at) {
@@ -100,14 +106,17 @@ async function mutate(context, row, session, actor) {
 }
 
 export const onRequest = withAdmin(async (context, session) => {
-  const { request, env } = context;
-  const db = env.INSCRIPCIONES;
+  const { request } = context;
   const params = new URL(request.url).searchParams;
+  const junior = params.get('registro') === 'menores';
+  const db = junior ? context.env.DJ_MENORES : context.env.INSCRIPCIONES;
+  if (!db || (junior && db === context.env.INSCRIPCIONES)) return json({ error: 'Registro no habilitado.' }, 503);
+  const env = { INSCRIPCIONES: db, VOUCHERS: context.env.VOUCHERS };
   const id = params.get('id');
   const actor = session.slice(0, 12);
   const action = params.get('action');
   await model.migrate(db);
-  if (request.method === 'POST') return submitRegistration(context, actor);
+  if (request.method === 'POST') return junior ? invalid() : submitRegistration(context, actor);
   if (request.method === 'GET' && !id) {
     const options = filters(params);
     if (!options) return invalid();
@@ -122,10 +131,14 @@ export const onRequest = withAdmin(async (context, session) => {
   if (request.method === 'GET') {
     if (action === 'voucher') return voucher(env, row, actor);
     const { voucher_key, ...details } = row;
+    if (junior) {
+      details.dj = await db.prepare('SELECT * FROM declaraciones WHERE inscripcion_id = ?').bind(row.id).first();
+      await model.logAction(db, actor, 'CONSULTA DE DECLARACIÓN', row.id);
+    }
     return json({ ...details, hasVoucher: Boolean(voucher_key) });
   }
   try {
-    return await mutate(context, row, session, actor);
+    return await mutate({ env, request }, row, session, actor, junior);
   } catch (error) {
     if (error instanceof InvalidField) return json({ error: error.message }, 400);
     if (error instanceof BodyTooLarge) return json({ error: 'Solicitud demasiado grande.' }, 413);

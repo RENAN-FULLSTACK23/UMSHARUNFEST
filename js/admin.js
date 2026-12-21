@@ -2,6 +2,8 @@
   const endpoint = '/api/admin/inscripciones';
   const el = id => document.getElementById(id);
   const filters = el('filters');
+  const registry = el('registry');
+  const junior = () => registry.value === 'menores';
   const editor = el('editor');
   const record = el('record');
   const confirmation = el('confirm');
@@ -23,7 +25,7 @@
       options.body = JSON.stringify(body);
       options.headers = { 'Content-Type': 'application/json' };
     }
-    const response = await fetch(endpoint + '?' + new URLSearchParams(params), options);
+    const response = await fetch(endpoint + '?' + new URLSearchParams({ ...params, registro: registry.value }), options);
     if (response.status === 401) {
       location.replace('/#acceso-administrativo');
       throw new Error('Sesión vencida.');
@@ -126,6 +128,17 @@
     clearTimeout(searchTimer);
     refresh();
   }
+  registry.onchange = () => {
+    filters.reset();
+    filters.elements.categoria.hidden = junior();
+    el('new').hidden = junior();
+    el('mujeres').parentElement.hidden = junior();
+    el('varones').parentElement.hidden = junior();
+    for (const stat of document.querySelectorAll('.stats dd')) stat.textContent = '—';
+    el('rows').replaceChildren();
+    el('count').textContent = '';
+    restart();
+  };
   for (const tab of document.querySelectorAll('[data-view]')) {
     tab.addEventListener('click', () => {
       view = tab.dataset.view;
@@ -154,7 +167,7 @@
       const file = await api({ ...parameters(), action: 'csv' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(file);
-      link.download = 'umsha-inscritos.csv';
+      link.download = junior() ? 'umsha-menores.csv' : 'umsha-inscritos.csv';
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     } catch (error) {
@@ -189,6 +202,10 @@
       const trash = Boolean(row?.deleted_at);
       fieldGroup('[data-new]', !row);
       fieldGroup('[data-saved]', Boolean(row));
+      for (const field of record.querySelectorAll('#fields label:not([data-new], [data-saved]) :is(input, select)')) {
+        field.disabled = junior();
+      }
+      el('declaration').hidden = !row?.dj;
       el('fields').disabled = trash;
       el('save').hidden = trash;
       el('save').textContent = row ? 'Guardar cambios' : 'Registrar participante';
@@ -218,6 +235,15 @@
   }
 
   el('new').onclick = () => showRecord();
+  el('declaration').onclick = async () => {
+    const row = selected;
+    try {
+      const { downloadDeclaration } = await import('./declaration-pdf.js');
+      if (selected === row) await downloadDeclaration(row, row.dj);
+    } catch {
+      el('error').textContent = 'No se pudo descargar la declaración jurada.';
+    }
+  };
   el('close').onclick = () => editor.close();
   editor.addEventListener('cancel', event => { if (working) event.preventDefault(); });
   editor.addEventListener('close', () => {
@@ -325,5 +351,5 @@
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   setInterval(sync, 30000);
-  refresh();
+  registry.onchange();
 })();
