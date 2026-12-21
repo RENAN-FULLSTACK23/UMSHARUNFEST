@@ -7,9 +7,10 @@ export const adminView = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=umsha-mono">
   <link rel="stylesheet" href="/css/styles.css?v=11">
   <link rel="stylesheet" href="/css/admin.css">
-  <script src="/js/admin.js" defer></script>
+  <script src="/js/admin.js?v=2" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
@@ -39,10 +40,10 @@ export const adminView = `<!doctype html>
     <button id="refresh">Actualizar</button>
   </div>
   <form id="filters" role="search">
-    <input name="q" type="search" aria-label="Buscar inscritos" placeholder="Buscar por nombre, DNI, ciudad o equipo" maxlength="100">
+    <input name="q" type="search" aria-label="Buscar por orden (ej. #12), nombre, DNI, ciudad o equipo" placeholder="Orden (#12), nombre, DNI, ciudad o equipo" maxlength="100">
     <select name="categoria" aria-label="Categoría"><option value="">Todas las categorías</option>${categories}</select>
     <select name="estado" aria-label="Estado de pago"><option value="">Todos los pagos</option>${states}</select>
-    <button id="export" type="button">Exportar CSV</button>
+    <button id="export" type="button">Exportar CSV para Excel</button>
   </form>
   <p role="status" id="message"></p>
   <table aria-label="Resultados"><thead id="columns"></thead><tbody id="rows"></tbody></table>
@@ -66,7 +67,7 @@ export const adminView = `<!doctype html>
       <label>Categoría<select name="categoria" required><option value="">Elegir categoría</option>${categories}</select></label>
       <label>Equipo (opcional)<input name="team" maxlength="100"></label>
       <label data-saved>Estado del pago<select name="estado" required>${states}</select></label>
-      <label class="wide" data-new>Voucher · JPG, PNG o WebP hasta 5 MB<input type="file" name="voucher" accept="image/jpeg,image/png,image/webp" required></label>
+      <label class="wide" data-new>Voucher · JPG, JPEG, PNG o WebP hasta 5 MB<input type="file" name="voucher" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required></label>
       <label class="wide check" data-new><input type="checkbox" name="consentimiento" value="1" required> El participante aceptó las condiciones y autorizó el uso de sus datos.</label>
     </fieldset>
     <button type="button" id="voucher" hidden>Ver voucher privado</button>

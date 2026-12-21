@@ -102,7 +102,9 @@ import { openRegistrationDraft } from './registration-draft.js';
       if (!fileFormat(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 12)))) throw new Error();
       if (check !== fileCheck) return;
       // Una copia de los bytes permite recuperar el voucher incluso si cambia el archivo original.
-      const voucher = restoring ? file : new File([buffer], file.name, { type: file.type, lastModified: file.lastModified });
+      const type = ['image/jpg', 'image/pjpeg', 'image/jfif'].includes(file.type) ? 'image/jpeg' : file.type;
+      const voucher = restoring && type === file.type ? file :
+        new File([restoring ? file : buffer], file.name, { type, lastModified: file.lastModified });
       previewUrl = URL.createObjectURL(voucher);
       previewImage.src = previewUrl;
       await previewImage.decode();
@@ -128,7 +130,7 @@ import { openRegistrationDraft } from './registration-draft.js';
       if (check !== fileCheck) return;
       clearPreview();
       receiptStatus.textContent = '';
-      receiptError = 'Selecciona una imagen JPG, PNG o WebP que se pueda abrir.';
+      receiptError = 'Selecciona una imagen JPG, JPEG, PNG o WebP que se pueda abrir.';
       showError(receipt, receiptError);
     }
   }
@@ -236,7 +238,8 @@ import { openRegistrationDraft } from './registration-draft.js';
           draftStatus.textContent = 'La inscripción se recibió. El navegador no pudo borrar el borrador.';
         }
         status.dataset.success = 'true';
-        status.textContent = 'Inscripción recibida. Tu pago está pendiente de validación. Código: ' + result.id;
+        const order = result.numero_orden ? ' N.º de orden ' + result.numero_orden + '.' : '';
+        status.textContent = 'Inscripción recibida.' + order + ' Tu pago está pendiente de validación. Código: ' + result.id;
       } else if (!response.ok && typeof result?.error === 'string') {
         const field = form.elements.namedItem(result.field || '');
         if (field?.id && document.getElementById(field.id + '-error')) {

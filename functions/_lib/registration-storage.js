@@ -1,9 +1,29 @@
 const ready = new WeakMap();
 const uploadTimeoutSeconds = 15 * 60;
 
+// Ejecutar el lote completo antes de la primera consulta del panel o de la primera inscripción.
+// El correlativo se conserva junto al UUID para identificar también las acciones del historial.
+export function registrationOrderSchema(db) {
+  return [
+    db.prepare(`CREATE TABLE IF NOT EXISTS umsha_inscripcion_orden (
+      numero_orden INTEGER PRIMARY KEY AUTOINCREMENT,
+      inscripcion_id TEXT NOT NULL UNIQUE
+    )`),
+    // Numerar todos los registros previos una sola vez. LIMIT 0 evita recorrerlos en cada arranque.
+    db.prepare(`INSERT INTO umsha_inscripcion_orden (inscripcion_id)
+      SELECT id FROM inscripciones ORDER BY fecha_registro, id
+      LIMIT CASE WHEN EXISTS (SELECT 1 FROM umsha_inscripcion_orden) THEN 0 ELSE -1 END`),
+    db.prepare(`CREATE TRIGGER IF NOT EXISTS umsha_asignar_orden AFTER INSERT ON inscripciones
+      BEGIN
+        INSERT INTO umsha_inscripcion_orden (inscripcion_id) VALUES (NEW.id);
+      END`)
+  ];
+}
+
 export function prepareRegistrationStorage(db) {
   if (!ready.has(db)) {
     ready.set(db, db.batch([
+      ...registrationOrderSchema(db),
       db.prepare(`CREATE TABLE IF NOT EXISTS umsha_inscripcion_limits (
         scope TEXT PRIMARY KEY,
         slot INTEGER NOT NULL,
@@ -47,13 +67,14 @@ export async function takeRegistrationSlot(db, ip) {
   return quota.results.length === 2;
 }
 
-const documentLookup = 'SELECT id, voucher_key FROM inscripciones WHERE tipo_documento = ? AND documento = ? LIMIT 1';
+const registrationLookup = `SELECT i.id, i.voucher_key, o.numero_orden FROM inscripciones i
+  JOIN umsha_inscripcion_orden o ON o.inscripcion_id = i.id`;
 
 async function confirmedRetry(bucket, previous, proof) {
   if (!proof || !previous.voucher_key) return null;
   const object = await bucket.head(previous.voucher_key);
   const metadata = object?.customMetadata;
-  return metadata?.registrationId === previous.id && metadata.submissionProof === proof ? previous.id : null;
+  return metadata?.registrationId === previous.id && metadata.submissionProof === proof ? previous : null;
 }
 
 async function deleteStagedVoucher(db, bucket, { id, voucher_key: key }) {
@@ -79,12 +100,14 @@ export async function cleanExpiredRegistrationUploads(db, bucket) {
 }
 
 export async function storeRegistration(db, bucket, data, bytes, type, proof, actor = null) {
-  const lookup = db.prepare(documentLookup).bind(data.tipo_documento, data.documento);
+  const lookup = db.prepare(registrationLookup + ' WHERE i.tipo_documento = ? AND i.documento = ? LIMIT 1')
+    .bind(data.tipo_documento, data.documento);
   const previous = await lookup.first();
   if (previous) return confirmedRetry(bucket, previous, proof);
 
   const id = crypto.randomUUID();
   const key = 'inscripciones/' + id + '.' + type.extension;
+  const receipt = db.prepare(registrationLookup + ' WHERE i.id = ? AND i.voucher_key = ?').bind(id, key);
   await db.prepare(`INSERT INTO umsha_inscripcion_uploads (voucher_key, id, expires_at)
     VALUES (?, ?, unixepoch() + ?)`).bind(key, id, uploadTimeoutSeconds).run();
 
@@ -112,15 +135,16 @@ export async function storeRegistration(db, bucket, data, bytes, type, proof, ac
           data.metodo_pago, key, new Date().toISOString()),
       db.prepare(`DELETE FROM umsha_inscripcion_uploads WHERE voucher_key = ?1 AND id = ?2
         AND EXISTS (SELECT 1 FROM inscripciones WHERE id = ?2 AND voucher_key = ?1)`)
-        .bind(key, id)
+        .bind(key, id),
+      receipt
     ];
     if (actor) {
       statements.push(db.prepare(`INSERT INTO umsha_admin_log (actor, action, registration_id)
         SELECT ?, 'ALTA MANUAL', id FROM inscripciones WHERE id = ? AND voucher_key = ?`)
         .bind(actor, id, key));
     }
-    const [insert] = await db.batch(statements);
-    if (insert.meta.changes === 1) return id;
+    const [, , confirmation] = await db.batch(statements);
+    if (confirmation.results.length) return confirmation.results[0];
   } catch {
     // Ante una respuesta incierta de D1, la carga pendiente decide si se puede borrar el objeto.
   }
@@ -134,9 +158,8 @@ export async function storeRegistration(db, bucket, data, bytes, type, proof, ac
     console.error('No se pudo limpiar un voucher de inscripción tras un fallo.');
   }
 
-  const confirmed = await db.prepare('SELECT 1 FROM inscripciones WHERE id = ? AND voucher_key = ?')
-    .bind(id, key).first();
-  if (confirmed) return id;
+  const confirmed = await receipt.first();
+  if (confirmed) return confirmed;
   const concurrent = await lookup.first();
   if (concurrent) return confirmedRetry(bucket, concurrent, proof);
   throw new Error('No se pudo confirmar la inscripción.');

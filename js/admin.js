@@ -57,8 +57,8 @@
     }
     if (automatic && el('rows').contains(document.activeElement)) return;
     const history = view === 'historial';
-    const titles = history ? ['Fecha', 'Acción', 'Inscripción', 'Sesión'] :
-      ['Participante', 'Categoría', 'Ciudad', 'Pago', 'Monto', ''];
+    const titles = history ? ['Fecha', 'Acción', 'N.º de orden', 'Inscripción', 'Sesión'] :
+      ['N.º de orden', 'Participante', 'Categoría', 'Ciudad', 'Pago', 'Monto', ''];
     const heading = document.createElement('tr');
     for (const title of titles) heading.append(node('th', title));
     el('columns').replaceChildren(heading);
@@ -71,12 +71,15 @@
         td.append(content ?? '—');
         tr.append(td);
       }
+      const order = row.numero_orden ? '#' + row.numero_orden : '—';
       if (history) {
         cell(date.format(row.created_at * 1000));
         cell(row.action);
+        cell(order);
         cell(row.registration_id);
         cell(row.actor);
       } else {
+        cell(node('strong', order));
         const name = node('strong', row.nombres + ' ' + row.apellidos);
         name.append(node('small', row.tipo_documento + ' ' + row.documento));
         cell(name);
@@ -194,6 +197,7 @@
       el('remove').textContent = row?.purging ? 'Reintentar borrado' : trash ? 'Eliminar definitivamente' : 'Mover a papelera';
       el('restore').hidden = !trash || Boolean(row.purging);
       if (row) {
+        el('title').textContent = 'Inscripción #' + row.numero_orden;
         for (const field of record.querySelectorAll('input, select')) {
           if (Object.hasOwn(row, field.name) && field.type !== 'checkbox') field.value = row[field.name] ?? '';
         }
@@ -289,8 +293,8 @@
         for (const [key, value] of Object.entries({ tipo_documento: 'DNI', distancia: '6', monto_centimos: '3500', metodo_pago: 'YAPE' })) {
           data.set(key, value);
         }
-        await api({}, 'POST', data);
-        return 'Participante registrado con pago pendiente.';
+        const receipt = await api({}, 'POST', data);
+        return 'Inscripción #' + receipt.numero_orden + ' registrada con pago pendiente.';
       }
       await api({ id: selected.id }, 'PUT', { ...Object.fromEntries(data), revision: selected.revision });
       return 'Cambios guardados.';

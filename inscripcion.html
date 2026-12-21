@@ -7,10 +7,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Formulario Web | UMSHA RUN FEST 2027</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=umsha-mono">
   <link rel="stylesheet" href="css/styles.css?v=9">
   <link rel="stylesheet" href="css/inscripcion.css?v=3">
   <script src="js/registration-media.js" defer></script>
-  <script type="module" src="js/inscripcion.js?v=2"></script>
+  <script type="module" src="js/inscripcion.js?v=4"></script>
 </head>
 <body class="registration-page">
   <header class="registration-header wrap">
@@ -129,7 +130,7 @@
           <div class="registration-field registration-wide registration-upload">
             <label for="receipt">Voucher de pago <span aria-hidden="true">*</span></label>
             <input id="receipt" name="voucher" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required aria-describedby="receipt-hint receipt-error">
-            <small id="receipt-hint">JPG, PNG o WebP · Hasta 5 MB</small>
+            <small id="receipt-hint">JPG, JPEG, PNG o WebP · Hasta 5 MB</small>
             <p class="field-error" id="receipt-error" hidden></p>
             <figure class="registration-preview" id="receipt-preview" hidden>
               <img id="receipt-image" alt="Vista previa del comprobante seleccionado">

@@ -1,3 +1,5 @@
+import { registrationOrderSchema } from './registration-storage.js';
+
 const initialized = new WeakSet();
 
 // Migración aditiva. Las inscripciones anteriores se consideran activas sin insertar filas de control.
@@ -13,25 +15,30 @@ export async function migrate(db) {
       registration_id TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch())
     )`),
     db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_document ON inscripciones(tipo_documento, documento)'),
-    db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_date ON inscripciones(fecha_registro, id)')
+    db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_date ON inscripciones(fecha_registro, id)'),
+    ...registrationOrderSchema(db)
   ]);
   initialized.add(db);
 }
 
 const source = 'FROM inscripciones i LEFT JOIN umsha_admin_records a ON a.id = i.id';
-const columns = `i.id, i.nombres, i.apellidos, i.tipo_documento, i.documento, i.edad, i.ciudad,
+const numbered = source + ' JOIN umsha_inscripcion_orden o ON o.inscripcion_id = i.id';
+const columns = `i.id, o.numero_orden, i.nombres, i.apellidos, i.tipo_documento, i.documento, i.edad, i.ciudad,
   i.celular, i.categoria, i.team, i.distancia, i.monto_centimos, i.metodo_pago, i.estado,
   i.consentimiento, i.fecha_registro, COALESCE(a.revision, '0') AS revision, a.deleted_at,
   COALESCE(a.purging, 0) AS purging`;
 
 export function findRegistration(db, id) {
-  return db.prepare(`SELECT ${columns}, i.voucher_key ${source} WHERE i.id = ?`).bind(id).first();
+  return db.prepare(`SELECT ${columns}, i.voucher_key ${numbered} WHERE i.id = ?`).bind(id).first();
 }
 
 function filtered({ trash, query, status, category }) {
   const conditions = [trash ? 'a.deleted_at IS NOT NULL' : 'a.deleted_at IS NULL'];
   const args = [];
-  if (query) {
+  if (/^#\d+$/.test(query)) {
+    conditions.push('o.numero_orden = ?');
+    args.push(query.slice(1));
+  } else if (query) {
     conditions.push(`instr(lower(i.nombres || ' ' || i.apellidos || ' ' || i.documento || ' ' ||
       i.ciudad || ' ' || COALESCE(i.team, '') || ' ' || i.celular || ' ' || i.id), lower(?)) > 0`);
     args.push(query);
@@ -44,7 +51,7 @@ function filtered({ trash, query, status, category }) {
     conditions.push('i.categoria = ?');
     args.push(category);
   }
-  return { sql: source + ' WHERE ' + conditions.join(' AND '), args };
+  return { sql: numbered + ' WHERE ' + conditions.join(' AND '), args };
 }
 
 const summary = `SELECT COUNT(*) AS total,
@@ -56,7 +63,6 @@ const summary = `SELECT COUNT(*) AS total,
   COALESCE(SUM(CASE WHEN i.estado = 'CONFIRMADO' THEN i.monto_centimos ELSE 0 END), 0) AS recaudacion
   ${source} WHERE a.deleted_at IS NULL`;
 
-const order = 'ORDER BY i.fecha_registro DESC, i.id DESC';
 export async function list(db, filters) {
   const pageSize = 20;
   const offset = (filters.page - 1) * pageSize;
@@ -67,8 +73,10 @@ export async function list(db, filters) {
       ? db.prepare('SELECT COUNT(*) AS total FROM umsha_admin_log')
       : db.prepare('SELECT COUNT(*) AS total ' + sql).bind(...args),
     filters.history
-      ? db.prepare('SELECT * FROM umsha_admin_log ORDER BY seq DESC LIMIT ? OFFSET ?').bind(pageSize, offset)
-      : db.prepare(`SELECT ${columns} ${sql} ${order} LIMIT ? OFFSET ?`).bind(...args, pageSize, offset)
+      ? db.prepare(`SELECT l.*, o.numero_orden FROM umsha_admin_log l
+          LEFT JOIN umsha_inscripcion_orden o ON o.inscripcion_id = l.registration_id
+          ORDER BY l.seq DESC LIMIT ? OFFSET ?`).bind(pageSize, offset)
+      : db.prepare(`SELECT ${columns} ${sql} ORDER BY o.numero_orden DESC LIMIT ? OFFSET ?`).bind(...args, pageSize, offset)
   ]);
   return { stats: stats.results[0], total: count.results[0].total, rows: rows.results, pageSize };
 }
@@ -80,7 +88,7 @@ export function logAction(db, actor, action, id = null) {
 
 export async function exportRows(db, filters) {
   const { sql, args } = filtered({ ...filters, trash: false });
-  const result = await db.prepare(`SELECT ${columns} ${sql} ${order}`).bind(...args).all();
+  const result = await db.prepare(`SELECT ${columns} ${sql} ORDER BY o.numero_orden`).bind(...args).all();
   return result.results;
 }
 

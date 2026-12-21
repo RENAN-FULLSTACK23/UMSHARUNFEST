@@ -33,7 +33,7 @@ export async function onRequest({ request, env }) {
     }
     const bytes = await readBytes(request, MAX_BYTES);
     const type = await imageType(bytes);
-    if (!type) return json({ error: 'Sube una imagen JPG, PNG o WebP estática y válida, de hasta 5 MB.' }, 415);
+    if (!type) return json({ error: 'Sube una imagen JPG, JPEG, PNG o WebP estática y válida, de hasta 5 MB.' }, 415);
     const id = crypto.randomUUID();
     const stored = await env.VOUCHERS.put(voucherKey(id), bytes, {
       onlyIf: { etagDoesNotMatch: '*' },

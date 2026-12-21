@@ -138,16 +138,17 @@ export async function submitRegistration(context, actor = null) {
     if (file.size > MAX_BYTES) return json({ field: 'voucher', error: 'El voucher supera el máximo de 5 MB.' }, 413);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const type = await imageType(bytes);
-    if (!type || (file.type && file.type !== 'application/octet-stream' && file.type !== type.mime)) {
-      return json({ field: 'voucher', error: 'Sube una imagen JPG, PNG o WebP estática y válida.' }, 415);
+    const declaredType = ['image/jpg', 'image/pjpeg', 'image/jfif'].includes(file.type) ? 'image/jpeg' : file.type;
+    if (!type || (declaredType && declaredType !== 'application/octet-stream' && declaredType !== type.mime)) {
+      return json({ field: 'voucher', error: 'Sube una imagen JPG, JPEG, PNG o WebP estática y válida, de hasta 16 megapíxeles y 8192 píxeles por lado.' }, 415);
     }
 
     const proof = await submissionProof(token, data, bytes);
-    const id = await storeRegistration(db, bucket, data, bytes, type, proof, actor);
-    if (!id) {
+    const receipt = await storeRegistration(db, bucket, data, bytes, type, proof, actor);
+    if (!receipt) {
       return json({ field: 'documento', error: 'Este DNI ya tiene una inscripción. Si necesitas ayuda, contacta a la organización.' }, 409);
     }
-    return json({ id, estado: 'PENDIENTE' }, 201);
+    return json({ id: receipt.id, numero_orden: receipt.numero_orden, estado: 'PENDIENTE' }, 201);
   } catch (error) {
     if (error instanceof InvalidField) return json({ field: error.field, error: error.message }, 400);
     if (error instanceof BodyTooLarge) return json({ error: 'El voucher supera el máximo de 5 MB.' }, 413);

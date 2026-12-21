@@ -29,15 +29,17 @@ function csvCell(value) {
 
 async function exportCsv(db, options, actor) {
   const rows = await model.exportRows(db, options);
-  const lines = ['Nombres;Apellidos;Tipo;Documento;Edad;Ciudad;Celular;Categoría;Equipo;Km;Monto (S/);Método;Estado;Fecha;Código'];
+  const lines = ['N.º de orden;Nombres;Apellidos;Tipo;Documento;Edad;Ciudad;Celular;Categoría;Equipo;Km;Monto (S/);Método de pago;Estado;Fecha;Código'];
   for (const row of rows) {
     const amount = (row.monto_centimos / 100).toFixed(2);
-    lines.push([row.nombres, row.apellidos, row.tipo_documento, row.documento, row.edad, row.ciudad,
+    lines.push([row.numero_orden, row.nombres, row.apellidos, row.tipo_documento, row.documento, row.edad, row.ciudad,
       row.celular, row.categoria, row.team, row.distancia, amount, row.metodo_pago, row.estado,
       row.fecha_registro, row.id].map(csvCell).join(';'));
   }
   await model.logAction(db, actor, 'EXPORTACIÓN CSV');
-  return new Response('\uFEFFsep=;\r\n' + lines.join('\r\n') + '\r\n', { headers: {
+  // Excel detecta UTF-8 con el BOM justo antes de los encabezados, sin la directiva sep=.
+  const csv = new TextEncoder().encode('\uFEFF' + lines.join('\r\n') + '\r\n');
+  return new Response(csv, { headers: {
     ...privateHeaders, 'Content-Type': 'text/csv; charset=utf-8',
     'Content-Disposition': 'attachment; filename="umsha-inscritos.csv"'
   } });
