@@ -1,0 +1,163 @@
+const initialized = new WeakSet();
+
+// Migración aditiva. Las inscripciones anteriores se consideran activas sin insertar filas de control.
+export async function migrate(db) {
+  if (initialized.has(db)) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS umsha_admin_records (
+      id TEXT PRIMARY KEY, revision TEXT NOT NULL, deleted_at INTEGER, purging INTEGER NOT NULL DEFAULT 0,
+      challenge TEXT, issued_to TEXT, expires INTEGER
+    ) WITHOUT ROWID`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS umsha_admin_log (
+      seq INTEGER PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL,
+      registration_id TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch())
+    )`),
+    db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_document ON inscripciones(tipo_documento, documento)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_date ON inscripciones(fecha_registro, id)')
+  ]);
+  initialized.add(db);
+}
+
+const source = 'FROM inscripciones i LEFT JOIN umsha_admin_records a ON a.id = i.id';
+const columns = `i.id, i.nombres, i.apellidos, i.tipo_documento, i.documento, i.edad, i.ciudad,
+  i.celular, i.categoria, i.team, i.distancia, i.monto_centimos, i.metodo_pago, i.estado,
+  i.consentimiento, i.fecha_registro, COALESCE(a.revision, '0') AS revision, a.deleted_at,
+  COALESCE(a.purging, 0) AS purging`;
+
+export function findRegistration(db, id) {
+  return db.prepare(`SELECT ${columns}, i.voucher_key ${source} WHERE i.id = ?`).bind(id).first();
+}
+
+function filtered({ trash, query, status, category }) {
+  const conditions = [trash ? 'a.deleted_at IS NOT NULL' : 'a.deleted_at IS NULL'];
+  const args = [];
+  if (query) {
+    conditions.push(`instr(lower(i.nombres || ' ' || i.apellidos || ' ' || i.documento || ' ' ||
+      i.ciudad || ' ' || COALESCE(i.team, '') || ' ' || i.celular || ' ' || i.id), lower(?)) > 0`);
+    args.push(query);
+  }
+  if (status) {
+    conditions.push('i.estado = ?');
+    args.push(status);
+  }
+  if (category) {
+    conditions.push('i.categoria = ?');
+    args.push(category);
+  }
+  return { sql: source + ' WHERE ' + conditions.join(' AND '), args };
+}
+
+const summary = `SELECT COUNT(*) AS total,
+  COUNT(CASE WHEN i.categoria = 'MUJERES LIBRE' THEN 1 END) AS mujeres,
+  COUNT(CASE WHEN i.categoria = 'VARONES LIBRE' THEN 1 END) AS varones,
+  COUNT(CASE WHEN i.estado = 'PENDIENTE' THEN 1 END) AS pendientes,
+  COUNT(CASE WHEN i.estado = 'OBSERVADO' THEN 1 END) AS observados,
+  COUNT(CASE WHEN i.estado = 'CONFIRMADO' THEN 1 END) AS confirmados,
+  COALESCE(SUM(CASE WHEN i.estado = 'CONFIRMADO' THEN i.monto_centimos ELSE 0 END), 0) AS recaudacion
+  ${source} WHERE a.deleted_at IS NULL`;
+
+const order = 'ORDER BY i.fecha_registro DESC, i.id DESC';
+export async function list(db, filters) {
+  const pageSize = 20;
+  const offset = (filters.page - 1) * pageSize;
+  const { sql, args } = filtered(filters);
+  const [stats, count, rows] = await db.batch([
+    db.prepare(summary),
+    filters.history
+      ? db.prepare('SELECT COUNT(*) AS total FROM umsha_admin_log')
+      : db.prepare('SELECT COUNT(*) AS total ' + sql).bind(...args),
+    filters.history
+      ? db.prepare('SELECT * FROM umsha_admin_log ORDER BY seq DESC LIMIT ? OFFSET ?').bind(pageSize, offset)
+      : db.prepare(`SELECT ${columns} ${sql} ${order} LIMIT ? OFFSET ?`).bind(...args, pageSize, offset)
+  ]);
+  return { stats: stats.results[0], total: count.results[0].total, rows: rows.results, pageSize };
+}
+
+export function logAction(db, actor, action, id = null) {
+  return db.prepare('INSERT INTO umsha_admin_log (actor, action, registration_id) VALUES (?, ?, ?)')
+    .bind(actor, action, id).run();
+}
+
+export async function exportRows(db, filters) {
+  const { sql, args } = filtered({ ...filters, trash: false });
+  const result = await db.prepare(`SELECT ${columns} ${sql} ${order}`).bind(...args).all();
+  return result.results;
+}
+
+// Una revisión nueva solo se reserva si el registro sigue en el estado leído por el operador.
+export async function change(db, row, actor, action, data = null, challenge = null) {
+  const revision = crypto.randomUUID();
+  const deleted = action === 'RESTAURAR' ? null : row.deleted_at ?? Math.floor(Date.now() / 1000);
+  const purge = action === 'INICIAR BORRADO';
+  const args = [revision, data ? null : deleted, Number(purge), row.id, row.revision];
+  let condition = '';
+  if (data) {
+    condition = ` AND NOT EXISTS (SELECT 1 FROM inscripciones WHERE tipo_documento = 'DNI'
+      AND documento = ? AND id <> i.id)`;
+    args.push(data.documento);
+  }
+  if (purge) {
+    condition = ' AND a.challenge = ? AND a.issued_to = ? AND a.expires > unixepoch() AND i.voucher_key IS ?';
+    args.push(challenge.token, challenge.session, row.voucher_key);
+  }
+  const operations = [
+    db.prepare(`INSERT INTO umsha_admin_records (id, revision, deleted_at, purging)
+      SELECT i.id, ?, ?, ? ${source}
+      WHERE i.id = ? AND COALESCE(a.revision, '0') = ? ${condition}
+      ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, deleted_at = excluded.deleted_at,
+        purging = excluded.purging, challenge = NULL, issued_to = NULL, expires = NULL`).bind(...args)
+  ];
+  if (data) {
+    operations.push(db.prepare(`UPDATE inscripciones SET nombres = ?, apellidos = ?, documento = ?,
+      edad = ?, ciudad = ?, celular = ?, categoria = ?, team = ?, estado = ?
+      WHERE id = ? AND EXISTS (SELECT 1 FROM umsha_admin_records WHERE id = inscripciones.id AND revision = ?)`)
+      .bind(data.nombres, data.apellidos, data.documento, data.edad, data.ciudad, data.celular,
+        data.categoria, data.team, data.estado, row.id, revision));
+  }
+  operations.push(db.prepare(`INSERT INTO umsha_admin_log (actor, action, registration_id)
+    SELECT ?, ?, id FROM umsha_admin_records WHERE id = ? AND revision = ?`)
+    .bind(actor, action, row.id, revision));
+  const [reserved] = await db.batch(operations);
+  return reserved.meta.changes === 1 ? revision : null;
+}
+
+export async function preparePurge(db, row, session) {
+  const token = crypto.randomUUID();
+  const result = await db.prepare(`UPDATE umsha_admin_records SET challenge = ?, issued_to = ?, expires = unixepoch() + 120
+    WHERE id = ? AND revision = ? AND deleted_at IS NOT NULL`).bind(token, session, row.id, row.revision).run();
+  return result.meta.changes === 1 ? token : null;
+}
+
+export async function finishPurge(db, row, revision, actor) {
+  const [deleted] = await db.batch([
+    db.prepare(`DELETE FROM inscripciones WHERE id = ?1 AND voucher_key IS ?2
+      AND EXISTS (SELECT 1 FROM umsha_admin_records WHERE id = ?1 AND revision = ?3 AND purging = 1)`)
+      .bind(row.id, row.voucher_key, revision),
+    db.prepare(`INSERT INTO umsha_admin_log (actor, action, registration_id)
+      SELECT ?, 'BORRADO DEFINITIVO', id FROM umsha_admin_records WHERE id = ? AND revision = ?
+      AND NOT EXISTS (SELECT 1 FROM inscripciones WHERE id = umsha_admin_records.id)`).bind(actor, row.id, revision),
+    db.prepare(`DELETE FROM umsha_admin_records WHERE id = ? AND revision = ?
+      AND NOT EXISTS (SELECT 1 FROM inscripciones WHERE id = umsha_admin_records.id)`).bind(row.id, revision)
+  ]);
+  return deleted.meta.changes === 1;
+}
+
+export async function ownedVoucher(env, row, download = false) {
+  const key = row.voucher_key;
+  if (!key) return null;
+  const extension = key.split('.').pop();
+  if (!['jpg', 'png', 'webp'].includes(extension) || key !== 'inscripciones/' + row.id + '.' + extension) return false;
+  const shared = await env.INSCRIPCIONES.prepare('SELECT 1 FROM inscripciones WHERE voucher_key = ? AND id <> ? LIMIT 1')
+    .bind(key, row.id).first();
+  if (shared) return false;
+  const object = download ? await env.VOUCHERS.get(key) : await env.VOUCHERS.head(key);
+  if (!object) return null;
+  return object.customMetadata?.registrationId === row.id ? object : false;
+}
+
+export async function removeVoucher(env, row) {
+  const object = await ownedVoucher(env, row);
+  if (object === false) return false;
+  if (object) await env.VOUCHERS.delete(row.voucher_key);
+  return true;
+}

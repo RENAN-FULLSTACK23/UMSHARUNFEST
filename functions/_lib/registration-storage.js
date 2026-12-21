@@ -78,7 +78,7 @@ export async function cleanExpiredRegistrationUploads(db, bucket) {
   }
 }
 
-export async function storeRegistration(db, bucket, data, bytes, type, proof) {
+export async function storeRegistration(db, bucket, data, bytes, type, proof, actor = null) {
   const lookup = db.prepare(documentLookup).bind(data.tipo_documento, data.documento);
   const previous = await lookup.first();
   if (previous) return confirmedRetry(bucket, previous, proof);
@@ -97,7 +97,7 @@ export async function storeRegistration(db, bucket, data, bytes, type, proof) {
 
   try {
     // La escritura y el retiro de la carga pendiente se confirman en la misma transacción.
-    const [insert] = await db.batch([
+    const statements = [
       db.prepare(`INSERT INTO inscripciones (
         id, nombres, apellidos, tipo_documento, documento, edad, ciudad, celular,
         categoria, team, distancia, monto_centimos, metodo_pago, voucher_key,
@@ -113,7 +113,13 @@ export async function storeRegistration(db, bucket, data, bytes, type, proof) {
       db.prepare(`DELETE FROM umsha_inscripcion_uploads WHERE voucher_key = ?1 AND id = ?2
         AND EXISTS (SELECT 1 FROM inscripciones WHERE id = ?2 AND voucher_key = ?1)`)
         .bind(key, id)
-    ]);
+    ];
+    if (actor) {
+      statements.push(db.prepare(`INSERT INTO umsha_admin_log (actor, action, registration_id)
+        SELECT ?, 'ALTA MANUAL', id FROM inscripciones WHERE id = ? AND voucher_key = ?`)
+        .bind(actor, id, key));
+    }
+    const [insert] = await db.batch(statements);
     if (insert.meta.changes === 1) return id;
   } catch {
     // Ante una respuesta incierta de D1, la carga pendiente decide si se puede borrar el objeto.

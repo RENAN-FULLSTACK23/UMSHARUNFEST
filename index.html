@@ -4,15 +4,23 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Corre nuestra tradición en UMSHA RUN FEST 2027. Seis kilómetros de deporte, cultura y carnaval en Rioja, Perú.">
   <meta name="theme-color" content="#050f1b"><title>UMSHA RUN FEST 2027 | Corre nuestra tradición</title>
-  <link rel="stylesheet" href="css/styles.css?v=9">
+  <link rel="stylesheet" href="css/styles.css?v=11">
   <link rel="stylesheet" href="css/photo-editor.css?v=4">
   <script src="js/main.js?v=11" defer></script>
   <script src="js/visitors.js?v=2" defer></script>
+  <script src="js/admin-access.js?v=2" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <header class="header"><div class="header-inner wrap">
-  <div class="header-brand"><a class="brand" href="#inicio" aria-label="Umsha Run Fest, inicio"><span>UMSHA</span><strong>RUN<span>FEST</span></strong><small>RIOJA · PERÚ</small></a><div class="organizer-logos header-logos" aria-label="Organizadores"><img src="Organizadores/Emblema_Barrio_Consuelo.png" alt="Barrio de Consuelo"><img src="Organizadores/Logo_dinámico_ASCEF.png" alt="ASCEF"></div></div>
+  <div class="header-brand"><a class="brand" href="#inicio" aria-label="Umsha Run Fest, inicio"><span>UMSHA</span><strong>RUN<span>FEST</span></strong><small>RIOJA · PERÚ</small></a><div class="organizer-logos header-logos" aria-label="Organizadores"><img src="Organizadores/Emblema_Barrio_Consuelo.png" alt="Barrio de Consuelo"><img src="Organizadores/Logo_dinámico_ASCEF.png" alt="ASCEF"></div>
+    <button id="acceso-administrativo" class="admin-access" type="button" aria-expanded="false" aria-label="Mostrar acceso administrativo" hidden>
+      <span class="admin-access-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        Iniciar sesión
+      </span>
+    </button>
+  </div>
   <div class="header-animation" aria-hidden="true">
     <video autoplay muted loop playsinline preload="none" data-src="videos/umsha-carrera.webm" hidden></video>
   </div>
@@ -55,7 +63,7 @@
 </section>
 <section id="evento" class="intro section wrap"><div><p class="kicker">01 / NUESTRA ESENCIA</p><h2>UNA CARRERA.<br><em>UNA TRADICIÓN.</em></h2></div><div class="intro-copy"><p>Hay historias que se celebran en las calles. Y otras que se corren juntos.</p><p>UMSHA RUN FEST une la energía del running con la alegría del carnaval riojano. Seis kilómetros para celebrar nuestra tierra y todo lo que nos une.</p><a class="text-link" href="#informacion">DESCUBRE EL EVENTO <span>↗</span></a></div></section>
 <section id="informacion" class="facts"><div class="wrap facts-grid"><div><span>01 / FECHA</span><strong>24 ENE<br><small>DOMINGO 2027</small></strong></div><div><span>02 / DISTANCIA</span><strong>6 <small>KILÓMETROS</small></strong></div><div><span>03 / LUGAR</span><strong class="fact-place">BALNEARIO SAN JUAN<br>DE URIFICO <small>RIOJA, PERÚ</small></strong></div></div></section>
-<section id="inscripcion" class="section wrap split"><div class="photo-panel"><img src="ImagenesApoyo/others/DEFINITIVO_PAGE.jpg" alt="Medalla de Umsha Run Fest 2027" loading="lazy"><span class="photo-label">Medalla Oficial<b>↗</b></span></div><div class="split-copy"><p class="kicker">02 / SÚMATE A LA FIESTA</p><h2>TU PRÓXIMA<br><em>GRAN HISTORIA.</em></h2><p>Elige tu categoría y sé parte de una jornada que se vive corriendo y se celebra en comunidad.</p><div class="categories"><span>MUJERES LIBRE</span><span>VARONES LIBRE</span></div><div class="prices"><div><span>PREVENTA</span><strong>S/ 35</strong></div></div><a class="button primary" href="inscripcion.html" aria-haspopup="dialog" aria-controls="registration-dialog">QUIERO INSCRIBIRME</a><p><a class="text-link" href="inscripcion.html" aria-haspopup="dialog" aria-controls="registration-dialog">Formulario Web <span aria-hidden="true">↗</span></a></p><p class="note">Participación para mayores de 18 años. La inscripción requiere validación del pago.</p></div></section>
+<section id="inscripcion" class="section wrap split"><div class="photo-panel"><img src="ImagenesApoyo/others/DEFINITIVO_PAGE.jpg" alt="Medalla de Umsha Run Fest 2027" loading="lazy"><span class="photo-label">Medalla Oficial<b>↗</b></span></div><div class="split-copy"><p class="kicker">02 / SÚMATE A LA FIESTA</p><h2>TU PRÓXIMA<br><em>GRAN HISTORIA.</em></h2><p>Elige tu categoría y sé parte de una jornada que se vive corriendo y se celebra en comunidad.</p><div class="categories"><span>MUJERES LIBRE</span><span>VARONES LIBRE</span></div><div class="prices"><div><span>PREVENTA</span><strong>S/ 35</strong></div></div><a class="button primary" href="inscripcion.html" aria-haspopup="dialog" aria-controls="registration-dialog">QUIERO INSCRIBIRME</a><p class="note">Participación para mayores de 18 años. La inscripción requiere validación del pago.</p></div></section>
 <section id="beneficios" class="benefits section">
   <div class="wrap">
     <div class="section-heading"><div><p class="kicker">03 / LA EXPERIENCIA</p><h2>MÁS QUE<br><em>UNA META.</em></h2></div><p>Cada paso suma una historia. Cada momento, una razón para celebrar.</p></div>
@@ -130,6 +138,19 @@
 </section>
 <section class="final-cta"><div class="wrap"><p class="kicker">NOS VEMOS EN LA LÍNEA DE PARTIDA</p><h2>CORRE NUESTRA<br><em>TRADICIÓN.</em></h2><p>24 DE ENERO 2027 <span> / </span> RIOJA, PERÚ</p><a class="button primary" href="inscripcion.html" aria-haspopup="dialog" aria-controls="registration-dialog">INSCRÍBETE AHORA</a></div></section>
 </main><footer><div class="wrap footer-grid"><a class="brand" href="#inicio"><span>UMSHA</span><strong>RUN<span>FEST</span></strong><small>RIOJA · PERÚ</small></a><p>Una celebración de nuestra tierra,<br>nuestra gente y nuestra tradición.</p><div><span>ORGANIZA</span><div class="organizer-logos footer-logos"><img src="Organizadores/Emblema_Barrio_Consuelo.png" alt="Barrio de Consuelo" loading="lazy"><img src="Organizadores/Logo_dinámico_ASCEF.png" alt="ASCEF" loading="lazy"></div></div><a href="https://wa.me/51917629543" target="_blank" rel="noopener noreferrer">CONTÁCTANOS ↗</a></div><div class="wrap footer-bottom"><span>© 2027 UMSHA RUN FEST</span><span>HECHO PARA CORRER JUNTOS.</span></div></footer>
+
+<dialog id="admin-login" class="admin-login" aria-labelledby="admin-title">
+  <header class="admin-login-header">
+    <h2 id="admin-title">Iniciar sesión</h2>
+    <button id="admin-close" type="button" aria-label="Cerrar">×</button>
+  </header>
+  <form id="admin-form" action="/api/admin/login" method="post">
+    <label for="admin-key">Clave de acceso administrativo</label>
+    <input id="admin-key" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" maxlength="64" required autofocus>
+    <button class="button primary" type="submit">Iniciar sesión</button>
+    <p id="admin-status" role="status"></p>
+  </form>
+</dialog>
 
 <dialog id="registration-dialog" aria-labelledby="registration-dialog-title">
   <header class="registration-dialog-bar">

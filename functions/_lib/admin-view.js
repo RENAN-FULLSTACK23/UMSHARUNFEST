@@ -1,0 +1,91 @@
+const categories = '<option value="MUJERES LIBRE">Mujeres Libre</option><option value="VARONES LIBRE">Varones Libre</option>';
+const states = '<option value="PENDIENTE">Pendiente</option><option value="CONFIRMADO">Confirmado</option><option value="OBSERVADO">Observado</option>';
+
+export const adminView = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Inscripciones | UMSHA RUN FEST 2027</title>
+  <link rel="stylesheet" href="/css/styles.css?v=11">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script src="/js/admin.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap row">
+  <a class="brand" href="/" aria-label="Volver a la portada"><span>UMSHA</span><strong>RUN<span>FEST</span></strong><small>RIOJA · PERÚ</small></a>
+  <form action="/admin" method="post"><button>Cerrar sesión</button></form>
+</div></header>
+<main class="wrap">
+  <div class="row heading">
+    <h1>Inscripciones <em>2027</em></h1>
+    <button id="new" class="accent">+ Nuevo inscrito</button>
+  </div>
+  <dl class="stats" aria-label="Resumen de inscripciones activas">
+    <div><dt>Activos</dt><dd id="total">—</dd></div>
+    <div><dt>Mujeres</dt><dd id="mujeres">—</dd></div>
+    <div><dt>Varones</dt><dd id="varones">—</dd></div>
+    <div><dt>Pendientes</dt><dd id="pendientes">—</dd></div>
+    <div><dt>Confirmados</dt><dd id="confirmados">—</dd></div>
+    <div><dt>Observados</dt><dd id="observados">—</dd></div>
+    <div><dt>Recaudación confirmada</dt><dd id="recaudacion">—</dd></div>
+  </dl>
+  <div class="row toolbar">
+    <nav aria-label="Registros">
+      <button data-view="activos" aria-pressed="true">Inscritos</button>
+      <button data-view="papelera" aria-pressed="false">Papelera</button>
+      <button data-view="historial" aria-pressed="false">Historial</button>
+    </nav>
+    <button id="refresh">Actualizar</button>
+  </div>
+  <form id="filters" role="search">
+    <input name="q" type="search" aria-label="Buscar inscritos" placeholder="Buscar por nombre, DNI, ciudad o equipo" maxlength="100">
+    <select name="categoria" aria-label="Categoría"><option value="">Todas las categorías</option>${categories}</select>
+    <select name="estado" aria-label="Estado de pago"><option value="">Todos los pagos</option>${states}</select>
+    <button id="export" type="button">Exportar CSV</button>
+  </form>
+  <p role="status" id="message"></p>
+  <table aria-label="Resultados"><thead id="columns"></thead><tbody id="rows"></tbody></table>
+  <div class="row pagination">
+    <span id="count"></span>
+    <div><button id="prev" disabled>Anterior</button> <button id="next" disabled>Siguiente</button></div>
+  </div>
+</main>
+<dialog id="editor" aria-labelledby="title">
+  <div class="row"><h2 id="title">Inscripción</h2><button id="close" type="button" aria-label="Cerrar">×</button></div>
+  <p id="details"></p>
+  <form id="record">
+    <fieldset id="fields">
+      <label>Nombres<input name="nombres" required maxlength="60"></label>
+      <label>Apellidos<input name="apellidos" required maxlength="60"></label>
+      <label>DNI<input name="documento" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric"></label>
+      <label data-new>Fecha de nacimiento<input name="fecha_nacimiento" type="date" min="1906-01-25" max="2009-01-24" required></label>
+      <label data-saved>Edad al día de la carrera<input name="edad" type="number" min="18" max="120" required></label>
+      <label>Celular<input name="celular" type="tel" maxlength="24" required></label>
+      <label>Ciudad<input name="ciudad" maxlength="100" required></label>
+      <label>Categoría<select name="categoria" required><option value="">Elegir categoría</option>${categories}</select></label>
+      <label>Equipo (opcional)<input name="team" maxlength="100"></label>
+      <label data-saved>Estado del pago<select name="estado" required>${states}</select></label>
+      <label class="wide" data-new>Voucher · JPG, PNG o WebP hasta 5 MB<input type="file" name="voucher" accept="image/jpeg,image/png,image/webp" required></label>
+      <label class="wide check" data-new><input type="checkbox" name="consentimiento" value="1" required> El participante aceptó las condiciones y autorizó el uso de sus datos.</label>
+    </fieldset>
+    <button type="button" id="voucher" hidden>Ver voucher privado</button>
+    <img id="preview" alt="Comprobante de pago" hidden>
+    <div class="row actions">
+      <button type="button" class="danger" id="remove" hidden>Mover a papelera</button>
+      <button type="button" id="restore" hidden>Restaurar</button>
+      <button class="accent" id="save">Guardar cambios</button>
+    </div>
+  </form>
+  <p id="error" role="alert"></p>
+</dialog>
+<dialog id="confirm" aria-labelledby="question">
+  <form id="decision">
+    <h2 id="question"></h2>
+    <p id="explanation"></p>
+    <label id="verification" hidden>Escribe ELIMINAR para confirmar<input id="word" autocomplete="off" pattern="ELIMINAR"></label>
+    <div class="row actions"><button type="button" id="cancel" autofocus>Cancelar</button><button class="danger" id="accept">Continuar</button></div>
+  </form>
+</dialog>
+</body>
+</html>`;

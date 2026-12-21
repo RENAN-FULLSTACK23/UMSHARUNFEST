@@ -62,6 +62,86 @@ h1 em, h2 em { font-style: normal; color: var(--lime); }
 .nav-cta { padding: 17px 22px; }
 .menu-toggle { display: none; }
 
+.admin-access {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: max(5%, calc((100% - 1440px) / 2));
+  z-index: 2;
+  min-height: 44px;
+  padding: 3px 0 0;
+  border: 0;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-access:not([hidden]) { display: flex; align-items: flex-start; }
+.admin-access[aria-expanded="false"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 24% auto;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  background: var(--sky);
+  box-shadow: 0 1px 7px #0094ef70;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.admin-access-badge { opacity: 0; transition: opacity .2s ease; white-space: nowrap; }
+.admin-access[aria-expanded="true"] .admin-access-badge,
+.admin-access:focus-visible::before { opacity: 1; }
+.admin-access:focus-visible { outline: none; }
+.admin-access:focus-visible[aria-expanded="true"] .admin-access-badge { outline: 2px solid var(--sky); outline-offset: 2px; }
+@media (hover: hover) {
+  .admin-access:hover::before { opacity: 1; }
+}
+@media (max-width: 767px) {
+  .admin-access { left: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-access::before, .admin-access-badge { transition: none; }
+}
+body:has(.admin-login[open]) { overflow: hidden; }
+.admin-login {
+  width: min(400px, calc(100% - 32px));
+  padding: clamp(16px, 5vw, 25px);
+  border: 1px solid #385572;
+  border-radius: 14px;
+  background: #081a2d;
+  color: #f7fafc;
+}
+.admin-login::backdrop { background: #020914d9; }
+.admin-login-header { display: flex; justify-content: space-between; align-items: center; }
+.admin-login-header h2 { margin: 0; font-size: 1.5rem; }
+.admin-login-header button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+.admin-login-header button:hover { background: #193149; }
+.admin-login form { display: grid; gap: 10px; margin-top: 16px; }
+.admin-login label, #admin-status { font-size: .9rem; }
+.admin-login input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #385572;
+  border-radius: 8px;
+  background: var(--bg);
+  color: #f7fafc;
+  font: inherit;
+}
+.admin-login :focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+.admin-login .button { cursor: pointer; }
+.admin-login .button:disabled { opacity: .65; cursor: wait; }
+#admin-status { margin: 0; color: #cceaff; }
+#admin-status:empty { display: none; }
+
 /* El área de activación coincide con el ancho de Inscríbete bajo el separador. */
 .visitor-toggle {
   position: absolute;
@@ -92,7 +172,7 @@ h1 em, h2 em { font-style: normal; color: var(--lime); }
   .visitor-toggle:hover::before { opacity: .75; }
 }
 .visitor-toggle:focus-visible::before { opacity: 1; }
-#visitor-badge:not([hidden]) {
+#visitor-badge:not([hidden]), .admin-access-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -107,7 +187,7 @@ h1 em, h2 em { font-style: normal; color: var(--lime); }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-#visitor-badge svg { width: 18px; height: 18px; fill: none; stroke: var(--lime); stroke-width: 1.8; }
+#visitor-badge svg, .admin-access-badge svg { width: 18px; height: 18px; fill: none; stroke: var(--lime); stroke-width: 1.8; }
 #visitor-count:not([hidden]) { display: flex; align-items: center; }
 #visitor-count > span {
   min-width: 53px;

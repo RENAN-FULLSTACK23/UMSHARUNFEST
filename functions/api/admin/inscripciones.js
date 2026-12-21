@@ -1,0 +1,133 @@
+import { withAdmin } from '../../_lib/admin-auth.js';
+import * as model from '../../_lib/admin-model.js';
+import { InvalidField, registrationData, submitRegistration } from '../../_lib/registration.js';
+import { BodyTooLarge, InvalidBody, json, methodNotAllowed, privateHeaders, readBytes, voucherIdPattern } from '../../_lib/vouchers.js';
+
+const states = ['PENDIENTE', 'CONFIRMADO', 'OBSERVADO'];
+const categories = ['MUJERES LIBRE', 'VARONES LIBRE'];
+const invalid = () => json({ error: 'Revisa los datos de la solicitud.' }, 400);
+const conflict = () => json({ error: 'El registro cambió o el DNI ya está registrado. Actualiza la lista y revisa la papelera.' }, 409);
+const ownershipError = () => json({ error: 'No se pudo verificar la pertenencia del voucher.' }, 409);
+
+function filters(params) {
+  const page = Number(params.get('page') ?? 1);
+  const view = params.get('view') || 'activos';
+  const query = (params.get('q') || '').trim();
+  const status = params.get('estado') || '';
+  const category = params.get('categoria') || '';
+  if (!Number.isInteger(page) || page < 1 || page > 1000000 || query.length > 100 ||
+      !['activos', 'papelera', 'historial'].includes(view) ||
+      (status && !states.includes(status)) || (category && !categories.includes(category))) return null;
+  return { page, query, status, category, trash: view === 'papelera', history: view === 'historial' };
+}
+
+function csvCell(value) {
+  let text = String(value ?? '').replace(/[\r\n\t]/g, ' ');
+  if (/^\s*[=+@-]/.test(text)) text = "'" + text;
+  return '"' + text.replaceAll('"', '""') + '"';
+}
+
+async function exportCsv(db, options, actor) {
+  const rows = await model.exportRows(db, options);
+  const lines = ['Nombres;Apellidos;Tipo;Documento;Edad;Ciudad;Celular;Categoría;Equipo;Km;Monto (S/);Método;Estado;Fecha;Código'];
+  for (const row of rows) {
+    const amount = (row.monto_centimos / 100).toFixed(2);
+    lines.push([row.nombres, row.apellidos, row.tipo_documento, row.documento, row.edad, row.ciudad,
+      row.celular, row.categoria, row.team, row.distancia, amount, row.metodo_pago, row.estado,
+      row.fecha_registro, row.id].map(csvCell).join(';'));
+  }
+  await model.logAction(db, actor, 'EXPORTACIÓN CSV');
+  return new Response('\uFEFFsep=;\r\n' + lines.join('\r\n') + '\r\n', { headers: {
+    ...privateHeaders, 'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': 'attachment; filename="umsha-inscritos.csv"'
+  } });
+}
+
+async function voucher(env, row, actor) {
+  const object = await model.ownedVoucher(env, row, true);
+  if (object === false) return ownershipError();
+  if (!object) return json({ error: 'Voucher no encontrado.' }, 404);
+  const mime = object.httpMetadata?.contentType;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) return ownershipError();
+  await model.logAction(env.INSCRIPCIONES, actor, 'CONSULTA DE VOUCHER', row.id);
+  return new Response(object.body, { headers: {
+    ...privateHeaders, 'Content-Type': mime, 'Content-Disposition': 'inline',
+    'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': "default-src 'none'; sandbox"
+  } });
+}
+
+async function update(db, row, body, actor) {
+  if (row.deleted_at || !states.includes(body.estado) || row.tipo_documento !== 'DNI') return invalid();
+  const form = new FormData();
+  for (const [field, value] of Object.entries(body)) {
+    if (field === 'estado' || field === 'revision') continue;
+    if (typeof value !== 'string') return invalid();
+    form.append(field, value);
+  }
+  const data = registrationData(form, true);
+  data.estado = body.estado;
+  const action = row.estado === data.estado ? 'EDICIÓN' : 'EDICIÓN · ' + row.estado + ' → ' + data.estado;
+  return await model.change(db, row, actor, action, data) ? json({ ok: true }) : conflict();
+}
+
+async function mutate(context, row, session, actor) {
+  const { env, request } = context;
+  const db = env.INSCRIPCIONES;
+  if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return invalid();
+  const bytes = await readBytes(request, 4096);
+  const body = JSON.parse(new TextDecoder().decode(bytes));
+  if (!body || body.revision !== row.revision) return conflict();
+  if (request.method === 'PUT') return update(db, row, body, actor);
+  if (request.method === 'PATCH') {
+    if (body.action === 'preparar' && row.deleted_at) {
+      const token = await model.preparePurge(db, row, session);
+      return token ? json({ token }) : conflict();
+    }
+    const trash = body.action === 'papelera' && !row.deleted_at && body.confirm === true;
+    const restore = body.action === 'restaurar' && row.deleted_at && !row.purging;
+    if (!trash && !restore) return invalid();
+    return await model.change(db, row, actor, trash ? 'A PAPELERA' : 'RESTAURAR') ? json({ ok: true }) : conflict();
+  }
+  if (!row.deleted_at || body.confirm !== 'ELIMINAR' || !voucherIdPattern.test(body.token || '')) return invalid();
+  if (await model.ownedVoucher(env, row) === false) return ownershipError();
+  // Bloquear la restauración antes de tocar R2. Si D1 o R2 falla, la papelera permite reintentar.
+  const revision = await model.change(db, row, actor, 'INICIAR BORRADO', null, { token: body.token, session });
+  if (!revision) return conflict();
+  if (!(await model.removeVoucher(env, row))) return ownershipError();
+  return await model.finishPurge(db, row, revision, actor) ? json({ ok: true }) : conflict();
+}
+
+export const onRequest = withAdmin(async (context, session) => {
+  const { request, env } = context;
+  const db = env.INSCRIPCIONES;
+  const params = new URL(request.url).searchParams;
+  const id = params.get('id');
+  const actor = session.slice(0, 12);
+  const action = params.get('action');
+  await model.migrate(db);
+  if (request.method === 'POST') return submitRegistration(context, actor);
+  if (request.method === 'GET' && !id) {
+    const options = filters(params);
+    if (!options) return invalid();
+    if (action === 'csv' && !options.trash && !options.history) return exportCsv(db, options, actor);
+    if (action) return invalid();
+    return json(await model.list(db, options));
+  }
+  if (!['GET', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return methodNotAllowed('GET, POST, PUT, PATCH, DELETE');
+  if (!voucherIdPattern.test(id || '')) return invalid();
+  const row = await model.findRegistration(db, id);
+  if (!row) return json({ error: 'Inscripción no encontrada.' }, 404);
+  if (request.method === 'GET') {
+    if (action === 'voucher') return voucher(env, row, actor);
+    const { voucher_key, ...details } = row;
+    return json({ ...details, hasVoucher: Boolean(voucher_key) });
+  }
+  try {
+    return await mutate(context, row, session, actor);
+  } catch (error) {
+    if (error instanceof InvalidField) return json({ error: error.message }, 400);
+    if (error instanceof BodyTooLarge) return json({ error: 'Solicitud demasiado grande.' }, 413);
+    if (error instanceof SyntaxError || error instanceof InvalidBody) return invalid();
+    throw error;
+  }
+});

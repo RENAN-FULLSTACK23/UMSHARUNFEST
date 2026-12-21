@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/visitors", "/api/vouchers", "/api/voucher-link", "/api/voucher-admin", "/api/inscripciones"],
+  "include": ["/api/visitors", "/api/vouchers", "/api/voucher-link", "/api/voucher-admin", "/api/inscripciones", "/api/admin/*", "/admin", "/admin/*"],
   "exclude": []
 }
