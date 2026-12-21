@@ -5,6 +5,7 @@ const dots = document.querySelector('.hero-dots');
 const mobile = matchMedia('(max-width: 767px)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const photoEditor = document.querySelector('#photo-editor');
+const registrationDialog = document.getElementById('registration-dialog');
 const invite = document.querySelector('#open-editor');
 let index = 0, transitions = 0, active = 0, timer;
 const available = Array(slideNumbers.length).fill(null);
@@ -21,7 +22,7 @@ function showSlide(next) {
 }
 function start() {
   clearInterval(timer);
-  if (!reduced.matches && !photoEditor.open) timer = setInterval(() => {
+  if (!reduced.matches && !photoEditor.open && !registrationDialog.open) timer = setInterval(() => {
     const next = available.findIndex((ok, i) => ok && i > index);
     showSlide(next < 0 ? available.findIndex(Boolean) : next);
   }, 4000);
@@ -95,6 +96,26 @@ invite.addEventListener('click', async () => {
 });
 photoEditor.querySelector('#close-editor').addEventListener('click', () => photoEditor.close());
 photoEditor.addEventListener('close', start);
+
+const registrationFrame = document.getElementById('registration-frame');
+let registrationOpener;
+for (const link of document.querySelectorAll('a[aria-controls="registration-dialog"]')) {
+  link.addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+        typeof registrationDialog.showModal !== 'function') return;
+    event.preventDefault();
+    registrationOpener = link;
+    registrationDialog.showModal();
+    clearInterval(timer);
+    if (!registrationFrame.hasAttribute('src')) registrationFrame.src = link.href;
+    registrationDialog.dispatchEvent(new Event('registration-open'));
+  });
+}
+document.getElementById('close-registration').addEventListener('click', () => registrationDialog.close());
+registrationDialog.addEventListener('close', () => {
+  registrationOpener?.focus({ preventScroll: true });
+  start();
+});
 
 // Guarda más videos como umsha-2.mp4, umsha-3.mp4, etc. y añádelos a esta lista.
 const videos = ['umsha-1.mp4'];

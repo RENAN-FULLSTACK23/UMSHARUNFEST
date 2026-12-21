@@ -1,4 +1,6 @@
-(() => {
+import { openRegistrationDraft } from './registration-draft.js';
+
+(async () => {
   const form = document.getElementById('registration-form');
   const receipt = document.getElementById('receipt');
   const preview = document.getElementById('receipt-preview');
@@ -8,7 +10,12 @@
   const submit = document.getElementById('registration-submit');
   const fieldsets = [...form.querySelectorAll('fieldset')];
   const requiredFields = [...form.querySelectorAll('[required]')];
+  const draftFields = [...form.querySelectorAll('select, input:not([type="hidden"]):not([type="file"])')];
+  const observedValues = new Map();
+  const draftStatus = document.getElementById('registration-draft-status');
   const maxBytes = 5 * 1024 * 1024;
+  let draft;
+  let selectedVoucher;
   let fileCheck = 0;
   let previewUrl;
   let receiptError = '';
@@ -22,15 +29,13 @@
     category: 'Selecciona una categoría.',
     origin: 'Ingresa tu lugar de procedencia.',
     phone: 'Ingresa tu número de celular.',
-    amount: 'Selecciona el monto pagado.',
-    'payment-method': 'Selecciona el método de pago.',
     receipt: 'Selecciona la imagen de tu voucher.',
     terms: 'Acepta las condiciones para continuar.'
   };
 
   function validate(field) {
     const value = field.value.trim();
-    if (field.id === 'receipt' && receiptError) return receiptError;
+    if (field === receipt) return receiptError || (selectedVoucher ? '' : missing.receipt);
     if (field.validity.valueMissing || !value) return missing[field.id];
     switch (field.id) {
       case 'dni':
@@ -60,19 +65,28 @@
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = undefined;
     previewImage.removeAttribute('src');
+    document.getElementById('receipt-name').textContent = '';
     preview.hidden = true;
   }
 
-  async function fileFormat(file) {
-    const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  function fileFormat(bytes) {
     const startsWith = signature => signature.every((byte, i) => bytes[i] === byte);
     return startsWith([255, 216, 255]) || startsWith([137, 80, 78, 71, 13, 10, 26, 10]) ||
       (startsWith([82, 73, 70, 70]) && [87, 69, 66, 80].every((byte, i) => bytes[i + 8] === byte));
   }
 
-  receipt.addEventListener('change', async () => {
+  function draftUnavailable() {
+    draftStatus.dataset.warning = '';
+    draftStatus.textContent = 'No se pudo guardar el avance en este navegador. Mantén abierto el formulario hasta enviarlo.';
+  }
+
+  function saveDraft(changes) {
+    return draft?.save(changes).catch(draftUnavailable);
+  }
+
+  async function prepareReceipt(file, restoring = false) {
     const check = ++fileCheck;
-    const file = receipt.files[0];
+    selectedVoucher = null;
     clearPreview();
     receiptStatus.textContent = '';
     if (!file || !file.size || file.size > maxBytes) {
@@ -84,17 +98,32 @@
     showError(receipt, '');
     receiptStatus.textContent = 'Preparando vista previa…';
     try {
-      if (!(await fileFormat(file))) throw new Error();
+      const buffer = await (restoring ? file.slice(0, 12) : file).arrayBuffer();
+      if (!fileFormat(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 12)))) throw new Error();
       if (check !== fileCheck) return;
-      previewUrl = URL.createObjectURL(file);
+      // Una copia de los bytes permite recuperar el voucher incluso si cambia el archivo original.
+      const voucher = restoring ? file : new File([buffer], file.name, { type: file.type, lastModified: file.lastModified });
+      previewUrl = URL.createObjectURL(voucher);
       previewImage.src = previewUrl;
       await previewImage.decode();
       if (check !== fileCheck) return;
+      selectedVoucher = voucher;
+      if (restoring) {
+        // El envío usa la copia guardada también en navegadores que no permiten asignar files.
+        try {
+          const transfer = new DataTransfer();
+          transfer.items.add(voucher);
+          receipt.files = transfer.files;
+        } catch {}
+      } else {
+        await saveDraft({ voucher });
+        if (check !== fileCheck) return;
+      }
       receiptError = '';
       showError(receipt, '');
       document.getElementById('receipt-name').textContent = file.name;
       preview.hidden = false;
-      receiptStatus.textContent = 'Voucher listo para revisar.';
+      receiptStatus.textContent = restoring ? 'Voucher recuperado del borrador.' : 'Voucher listo para revisar.';
     } catch {
       if (check !== fileCheck) return;
       clearPreview();
@@ -102,10 +131,17 @@
       receiptError = 'Selecciona una imagen JPG, PNG o WebP que se pueda abrir.';
       showError(receipt, receiptError);
     }
+  }
+
+  receipt.addEventListener('change', () => {
+    saveDraft({ voucher: null });
+    prepareReceipt(receipt.files[0]);
   });
 
   document.getElementById('receipt-remove').addEventListener('click', () => {
     fileCheck++;
+    selectedVoucher = null;
+    saveDraft({ voucher: null });
     receipt.value = '';
     receiptError = '';
     clearPreview();
@@ -126,6 +162,26 @@
   }
   const club = form.elements.namedItem('team');
   club.addEventListener('input', () => showError(club, ''));
+
+  function fieldValue(field) {
+    return field.type === 'checkbox' ? field.checked : field.value;
+  }
+  function saveChanges(fields) {
+    if (!draft || sending) return;
+    const changes = {};
+    for (const field of fields) {
+      const value = fieldValue(field);
+      if (value === observedValues.get(field.name)) continue;
+      observedValues.set(field.name, value);
+      changes[field.name] = value;
+    }
+    if (Object.keys(changes).length) saveDraft(changes);
+  }
+  const saveField = event => { if (draftFields.includes(event.target)) saveChanges([event.target]); };
+  form.addEventListener('input', saveField);
+  form.addEventListener('change', saveField);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveChanges(draftFields); });
+  window.addEventListener('pagehide', () => saveChanges(draftFields));
 
   form.addEventListener('input', () => {
     status.textContent = '';
@@ -148,6 +204,7 @@
       return;
     }
     const data = new FormData(form);
+    data.set('voucher', selectedVoucher, selectedVoucher.name);
     sending = true;
     submit.disabled = true;
     submit.textContent = 'Procesando inscripción…';
@@ -155,15 +212,29 @@
     fieldsets.forEach(fieldset => { fieldset.disabled = true; });
     let invalid;
     try {
-      const response = await fetch(form.action, { method: 'POST', body: data });
+      const values = Object.fromEntries(draftFields.map(field => [field.name, fieldValue(field)]));
+      await saveDraft({ ...values, voucher: selectedVoucher });
+      const headers = draft ? { 'Idempotency-Key': draft.token } : {};
+      const response = await fetch(form.action, { method: 'POST', body: data, headers });
       const result = await response.json().catch(() => null);
       if (response.status === 201 && result?.estado === 'PENDIENTE' &&
           /^[0-9a-f-]{36}$/i.test(result.id)) {
         form.reset();
+        for (const field of draftFields) observedValues.set(field.name, fieldValue(field));
         fileCheck++;
+        selectedVoucher = null;
         receiptError = '';
         receiptStatus.textContent = '';
         clearPreview();
+        try {
+          await draft?.finish();
+          if (draft) {
+            delete draftStatus.dataset.warning;
+            draftStatus.textContent = '';
+          }
+        } catch {
+          draftStatus.textContent = 'La inscripción se recibió. El navegador no pudo borrar el borrador.';
+        }
         status.dataset.success = 'true';
         status.textContent = 'Inscripción recibida. Tu pago está pendiente de validación. Código: ' + result.id;
       } else if (!response.ok && typeof result?.error === 'string') {
@@ -188,5 +259,27 @@
   });
 
   form.noValidate = true;
+  fieldsets.forEach(fieldset => { fieldset.disabled = true; });
+  try {
+    const saved = await openRegistrationDraft();
+    draft = saved.draft;
+    for (const field of draftFields) {
+      const value = saved.values[field.name];
+      if (field.type === 'checkbox') field.checked = value === true;
+      else if (typeof value === 'string') field.value = value;
+      observedValues.set(field.name, fieldValue(field));
+    }
+    const stored = saved.values.voucher;
+    if (stored instanceof Blob) {
+      const voucher = stored instanceof File ? stored : new File([stored], 'voucher', { type: stored.type });
+      await prepareReceipt(voucher, true);
+    }
+    draftStatus.textContent = Object.keys(saved.values).length
+      ? 'Recuperamos tu avance en este navegador. Puedes continuar tu inscripción.'
+      : 'Tu avance y tu voucher se guardan en este navegador hasta completar la inscripción.';
+  } catch {
+    draftUnavailable();
+  }
+  fieldsets.forEach(fieldset => { fieldset.disabled = false; });
   submit.disabled = false;
 })();

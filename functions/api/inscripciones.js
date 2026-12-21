@@ -78,12 +78,21 @@ function registrationData(form) {
     categoria: getChoice(form, 'categoria', ['MUJERES LIBRE', 'VARONES LIBRE'], 'Selecciona una categoría válida.'),
     team: getPattern(form, 'team', 100, textPattern, 'Ingresa un nombre de equipo válido.', true),
     distancia: Number(getChoice(form, 'distancia', ['6'], 'La distancia de esta carrera es de 6 km.')),
-    monto_centimos: Number(getChoice(form, 'monto_centimos', ['3500', '4500'], 'Selecciona un monto válido.')),
-    metodo_pago: getChoice(form, 'metodo_pago', ['YAPE', 'PLIN', 'TRANSFERENCIA'], 'Selecciona un método de pago válido.')
+    monto_centimos: Number(getChoice(form, 'monto_centimos', ['3500'], 'La preventa cuesta S/ 35.')),
+    metodo_pago: getChoice(form, 'metodo_pago', ['YAPE'], 'El pago de preventa se realiza por Yape.')
   };
   if (!/^\+?\d{7,15}$/.test(data.celular)) throw new InvalidField('celular', phoneError);
   getChoice(form, 'consentimiento', ['1'], 'Acepta las condiciones para continuar.');
   return data;
+}
+
+async function submissionProof(token, data, bytes) {
+  // Solo el mismo borrador, con los mismos datos y comprobante, puede recuperar su confirmación.
+  if (!token) return null;
+  const checksum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const payload = new TextEncoder().encode(JSON.stringify([token, data, Array.from(checksum)]));
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', payload));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 export async function onRequest(context) {
@@ -101,6 +110,8 @@ export async function onRequest(context) {
   const db = env.INSCRIPCIONES;
   const bucket = env.VOUCHERS;
   if (!db || !bucket) return json({ error: 'La inscripción no está disponible en este momento.' }, 503);
+  const token = headers.get('Idempotency-Key');
+  if (token !== null && !/^[0-9a-f]{32}$/.test(token)) return json({ error: 'Identificador de envío inválido.' }, 400);
 
   try {
     await prepareRegistrationStorage(db);
@@ -122,7 +133,8 @@ export async function onRequest(context) {
       return json({ field: 'voucher', error: 'Sube una imagen JPG, PNG o WebP estática y válida.' }, 415);
     }
 
-    const id = await storeRegistration(db, bucket, data, bytes, type);
+    const proof = await submissionProof(token, data, bytes);
+    const id = await storeRegistration(db, bucket, data, bytes, type, proof);
     if (!id) {
       return json({ field: 'documento', error: 'Este DNI ya tiene una inscripción. Si necesitas ayuda, contacta a la organización.' }, 409);
     }

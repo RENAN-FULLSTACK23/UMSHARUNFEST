@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#050f1b">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Inscripción de competidores | UMSHA RUN FEST 2027</title>
-  <link rel="stylesheet" href="css/styles.css?v=8">
-  <link rel="stylesheet" href="css/inscripcion.css">
-  <script src="js/inscripcion.js" defer></script>
+  <title>Formulario Web | UMSHA RUN FEST 2027</title>
+  <link rel="stylesheet" href="css/styles.css?v=9">
+  <link rel="stylesheet" href="css/inscripcion.css?v=3">
+  <script src="js/registration-media.js" defer></script>
+  <script type="module" src="js/inscripcion.js?v=2"></script>
 </head>
 <body class="registration-page">
   <header class="registration-header wrap">
@@ -20,22 +21,39 @@
   <main class="registration-layout wrap">
     <section class="registration-intro" aria-labelledby="registration-title">
       <div class="registration-visual">
-        <p class="kicker">RIOJA · SAN MARTÍN</p>
-        <h1 id="registration-title">Inscripción<br><em>de competidores</em></h1>
-        <p>24 de enero de 2027 <span aria-hidden="true">/</span> 6 kilómetros</p>
+        <video id="registration-video" controls muted loop playsinline preload="metadata" aria-label="Video del UMSHA RUN FEST">
+          <source src="VideosApoyo/VideoMovil/umsha-1.mp4" type="video/mp4">
+        </video>
+        <h1 id="registration-title">Inscripción de <em>Competidores</em> <small>24 de Enero de 2027 | 6 Kilómetros</small></h1>
       </div>
-      <div class="registration-notice">
-        <strong>Inscripción y pago</strong>
-        <p>Ten a mano tu voucher. Después de inscribirte, la organización revisará el comprobante de pago.</p>
-      </div>
+      <section class="registration-gallery" aria-label="Fotos del UMSHA RUN FEST" aria-roledescription="carrusel">
+        <div class="registration-mosaic" id="registration-photos">
+          <img src="ImagenesApoyo/CarruselPC/hero-1.jpg" alt="Foto 1 del UMSHA RUN FEST" decoding="async">
+          <img src="ImagenesApoyo/CarruselPC/hero-2.jpg" alt="Foto 2 del UMSHA RUN FEST" decoding="async" loading="lazy">
+          <img src="ImagenesApoyo/CarruselPC/hero-3.jpg" alt="Foto 3 del UMSHA RUN FEST" decoding="async" loading="lazy">
+        </div>
+        <div class="registration-gallery-controls">
+          <button type="button" id="gallery-playback" aria-controls="registration-photos">Pausar</button>
+          <span id="gallery-position" aria-label="Foto principal">1 / 6</span>
+          <button type="button" id="gallery-prev" aria-label="Foto anterior" aria-controls="registration-photos">‹</button>
+          <button type="button" id="gallery-next" aria-label="Foto siguiente" aria-controls="registration-photos">›</button>
+        </div>
+      </section>
     </section>
 
-    <form class="registration-form" id="registration-form" method="post" action="/api/inscripciones" enctype="multipart/form-data">
+    <form class="registration-form" id="registration-form" method="post" action="/api/inscripciones" enctype="multipart/form-data" aria-label="Formulario Web" aria-describedby="required-notice">
       <input type="hidden" name="tipo_documento" value="DNI">
       <input type="hidden" name="distancia" value="6">
-      <p class="registration-required">Los campos con <span aria-hidden="true">*</span> son obligatorios.</p>
-      <fieldset>
-        <legend>Datos del competidor</legend>
+      <fieldset aria-labelledby="competitor-title">
+        <legend class="competitor-legend">
+          <span class="competitor-heading">
+            <span id="competitor-title">Datos del competidor</span>
+            <span class="registration-required">
+              <span id="required-notice"><span aria-hidden="true">🚨</span> Los campos con <strong>*</strong> son obligatorios.</span>
+              <span class="registration-draft-status" id="registration-draft-status" role="status"></span>
+            </span>
+          </span>
+        </legend>
         <div class="registration-fields">
           <div class="registration-field">
             <label for="given-name">Nombres <span aria-hidden="true">*</span></label>
@@ -94,25 +112,20 @@
       <fieldset>
         <legend>Comprobante de pago</legend>
         <div class="registration-fields">
-          <div class="registration-field">
-            <label for="amount">Monto pagado <span aria-hidden="true">*</span></label>
-            <select id="amount" name="monto_centimos" required aria-describedby="amount-error">
-              <option value="">Selecciona el monto</option>
-              <option value="3500">S/ 35 · Preventa</option>
-              <option value="4500">S/ 45 · Regular</option>
-            </select>
-            <p class="field-error" id="amount-error" hidden></p>
-          </div>
-          <div class="registration-field">
-            <label for="payment-method">Método de pago <span aria-hidden="true">*</span></label>
-            <select id="payment-method" name="metodo_pago" required aria-describedby="payment-method-error">
-              <option value="">Selecciona el método</option>
-              <option value="YAPE">Yape</option>
-              <option value="PLIN">Plin</option>
-              <option value="TRANSFERENCIA">Transferencia bancaria</option>
-            </select>
-            <p class="field-error" id="payment-method-error" hidden></p>
-          </div>
+          <input type="hidden" name="monto_centimos" value="3500">
+          <input type="hidden" name="metodo_pago" value="YAPE">
+          <section class="yape-card registration-wide" aria-label="Pago de preventa por Yape">
+            <div class="yape-card-top">
+              <img src="ImagenesApoyo/others/yape.jpg" width="60" height="60" alt="Yape">
+              <p>Preventa<strong>S/ 35</strong></p>
+            </div>
+            <dl>
+              <dt>Número de Yape</dt>
+              <dd class="yape-number">916 998 209</dd>
+              <dt>Titular</dt>
+              <dd class="yape-holder">EGO SAA***</dd>
+            </dl>
+          </section>
           <div class="registration-field registration-wide registration-upload">
             <label for="receipt">Voucher de pago <span aria-hidden="true">*</span></label>
             <input id="receipt" name="voucher" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required aria-describedby="receipt-hint receipt-error">

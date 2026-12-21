@@ -47,7 +47,14 @@ export async function takeRegistrationSlot(db, ip) {
   return quota.results.length === 2;
 }
 
-const documentLookup = 'SELECT 1 FROM inscripciones WHERE tipo_documento = ? AND documento = ? LIMIT 1';
+const documentLookup = 'SELECT id, voucher_key FROM inscripciones WHERE tipo_documento = ? AND documento = ? LIMIT 1';
+
+async function confirmedRetry(bucket, previous, proof) {
+  if (!proof || !previous.voucher_key) return null;
+  const object = await bucket.head(previous.voucher_key);
+  const metadata = object?.customMetadata;
+  return metadata?.registrationId === previous.id && metadata.submissionProof === proof ? previous.id : null;
+}
 
 async function deleteStagedVoucher(db, bucket, { id, voucher_key: key }) {
   const object = await bucket.head(key);
@@ -71,8 +78,10 @@ export async function cleanExpiredRegistrationUploads(db, bucket) {
   }
 }
 
-export async function storeRegistration(db, bucket, data, bytes, type) {
-  if (await db.prepare(documentLookup).bind(data.tipo_documento, data.documento).first()) return null;
+export async function storeRegistration(db, bucket, data, bytes, type, proof) {
+  const lookup = db.prepare(documentLookup).bind(data.tipo_documento, data.documento);
+  const previous = await lookup.first();
+  if (previous) return confirmedRetry(bucket, previous, proof);
 
   const id = crypto.randomUUID();
   const key = 'inscripciones/' + id + '.' + type.extension;
@@ -82,7 +91,7 @@ export async function storeRegistration(db, bucket, data, bytes, type) {
   const stored = await bucket.put(key, bytes, {
     onlyIf: { etagDoesNotMatch: '*' },
     httpMetadata: { contentType: type.mime },
-    customMetadata: { registrationId: id }
+    customMetadata: proof ? { registrationId: id, submissionProof: proof } : { registrationId: id }
   });
   if (!stored) throw new Error('No se pudo guardar el voucher.');
 
@@ -122,6 +131,7 @@ export async function storeRegistration(db, bucket, data, bytes, type) {
   const confirmed = await db.prepare('SELECT 1 FROM inscripciones WHERE id = ? AND voucher_key = ?')
     .bind(id, key).first();
   if (confirmed) return id;
-  if (await db.prepare(documentLookup).bind(data.tipo_documento, data.documento).first()) return null;
+  const concurrent = await lookup.first();
+  if (concurrent) return confirmedRetry(bucket, concurrent, proof);
   throw new Error('No se pudo confirmar la inscripción.');
 }
