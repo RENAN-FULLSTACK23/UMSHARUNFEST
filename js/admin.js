@@ -9,6 +9,9 @@
   const confirmation = el('confirm');
   const viewer = el('voucher-dialog');
   const preview = el('preview');
+  const declarationPdf = () => import('./declaration-pdf.js?v=3');
+  const approveDJ = el('dj-approve');
+  const saveDJ = el('dj-save');
   const main = document.querySelector('main');
   const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
   const date = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' });
@@ -19,6 +22,7 @@
   let selected;
   let detailRequest;
   let documentRequest;
+  let viewedDJ;
   let working = false;
 
   async function api(params, method = 'GET', body, signal) {
@@ -66,7 +70,10 @@
   }
 
   function documentButton(row, label, type) {
+    const approved = type === 'dj' && row.djApproved;
+    if (approved) label += ' · Aprobada';
     const eye = iconButton(label, 'eye', () => showDocument(row, type));
+    if (approved) eye.classList.add('approved');
     eye.append(el('eye-icon').content.cloneNode(true));
     eye.setAttribute('aria-haspopup', 'dialog');
     return eye;
@@ -263,7 +270,7 @@
       for (const field of record.querySelectorAll('#fields label:not([data-new], [data-saved]) :is(input, select)')) {
         field.disabled = junior();
       }
-      el('declaration').hidden = !row?.dj;
+      el('declaration').hidden = !row?.dj || Boolean(row.purging);
       el('fields').disabled = trash;
       el('save').hidden = trash;
       el('save').textContent = row ? 'Guardar cambios' : 'Registrar participante';
@@ -294,15 +301,7 @@
   }
 
   el('new').onclick = () => showRecord();
-  el('declaration').onclick = async () => {
-    const row = selected;
-    try {
-      const { downloadDeclaration } = await import('./declaration-pdf.js?v=2');
-      if (selected === row) await downloadDeclaration(row, row.dj);
-    } catch {
-      el('error').textContent = 'No se pudo descargar la declaración jurada.';
-    }
-  };
+  el('declaration').onclick = () => showDocument(selected, 'dj');
   el('close').onclick = () => editor.close();
   editor.addEventListener('cancel', event => { if (working) event.preventDefault(); });
   editor.addEventListener('close', () => {
@@ -313,6 +312,76 @@
 
   el('voucher').onclick = () => showDocument(selected, 'voucher');
   el('voucher-close').onclick = () => viewer.close();
+  viewer.addEventListener('cancel', event => {
+    if (el('voucher-close').disabled) event.preventDefault();
+  });
+
+  function showApprovalState(row) {
+    const approved = Boolean(row.dj.aprobada_en);
+    approveDJ.hidden = approved || Boolean(row.deleted_at || row.purging);
+    approveDJ.disabled = false;
+    saveDJ.hidden = !approved;
+    saveDJ.disabled = false;
+    el('dj-state').classList.toggle('approved', approved);
+    el('dj-state').textContent = approved ? 'Aprobada · ' + date.format(row.dj.aprobada_en * 1000)
+      : row.deleted_at ? 'En la papelera · Solo lectura' : 'Al aprobar la DJ, el sello será permanente.';
+  }
+
+  approveDJ.onclick = async () => {
+    const row = viewedDJ;
+    if (!row || row.dj.aprobada_en || approveDJ.hidden || approveDJ.disabled) return;
+    approveDJ.disabled = true;
+    el('voucher-close').disabled = true;
+    el('dj-error').textContent = '';
+    el('dj-state').textContent = 'Registrando aprobación…';
+    let stamp;
+    try {
+      const { prepareApprovalStamp } = await declarationPdf();
+      stamp = await prepareApprovalStamp();
+      const result = await api({ id: row.id }, 'PATCH', {
+        action: 'aprobar_dj', revision: row.revision, confirm: true
+      });
+      // Mantener la revisión del editor solo si también mostraba esta versión.
+      if (selected?.id === row.id && selected.revision === row.revision) selected.revision = result.revision;
+      row.revision = result.revision;
+      row.dj.aprobada_en = result.aprobada_en;
+      showApprovalState(row);
+      const page = el('dj-page');
+      stamp(page.querySelector('canvas'));
+      page.scrollTo(page.scrollWidth, page.scrollHeight);
+      saveDJ.focus({ preventScroll: true });
+      refresh();
+    } catch (error) {
+      if (!stamp) {
+        showApprovalState(row);
+        el('dj-error').textContent = 'No se pudo cargar el sello. Vuelve a intentarlo.';
+      } else {
+        el('dj-state').textContent = '';
+        el('dj-error').textContent = error instanceof TypeError
+          ? 'No se pudo verificar la aprobación. Cierra y vuelve a abrir la DJ para consultar su estado.'
+          : error.message;
+        refresh();
+      }
+    } finally {
+      el('voucher-close').disabled = false;
+    }
+  };
+
+  saveDJ.onclick = async () => {
+    const row = viewedDJ;
+    if (!row?.dj.aprobada_en || saveDJ.disabled) return;
+    saveDJ.disabled = true;
+    el('dj-error').textContent = '';
+    try {
+      const { downloadDeclaration } = await declarationPdf();
+      await downloadDeclaration(row, row.dj);
+    } catch {
+      if (viewedDJ === row) el('dj-error').textContent = 'No se pudo guardar el PDF. La DJ sigue aprobada. Vuelve a intentarlo.';
+    } finally {
+      if (viewedDJ === row) saveDJ.disabled = false;
+    }
+  };
+
   function setZoom(expanded) {
     el('dj-page').classList.toggle('expanded', expanded);
     el('dj-zoom').textContent = expanded ? 'Ajustar' : 'Ampliar';
@@ -321,6 +390,10 @@
   el('dj-zoom').onclick = () => setZoom(!el('dj-page').classList.contains('expanded'));
   viewer.addEventListener('close', () => {
     documentRequest?.abort();
+    viewedDJ = null;
+    el('dj-state').textContent = '';
+    el('dj-error').textContent = '';
+    approveDJ.hidden = saveDJ.hidden = true;
     if (preview.src) URL.revokeObjectURL(preview.src);
     preview.removeAttribute('src');
     preview.hidden = true;
@@ -344,11 +417,13 @@
       if (declaration) {
         const [details, { previewDeclaration }] = await Promise.all([
           api({ id: row.id }, 'GET', null, request.signal),
-          import('./declaration-pdf.js?v=2')
+          declarationPdf()
         ]);
         if (request.signal.aborted) return;
         const canvas = await previewDeclaration(details, details.dj);
         if (request.signal.aborted) return;
+        viewedDJ = details;
+        showApprovalState(details);
         el('dj-page').replaceChildren(canvas);
         el('dj-view').hidden = false;
         el('dj-page').scrollTo(0, 0);

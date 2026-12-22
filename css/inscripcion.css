@@ -165,6 +165,10 @@
 .field-error { margin: 5px 0 0; color: #ffb0b0; font-size: .86rem; line-height: 1.35; }
 .registration-field > .registration-check { display: flex; align-items: flex-start; gap: 8px; padding-block: 6px; }
 .registration-check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--lime); }
+#junior-unavailable { padding: 14px; border: 1px solid #a47740; border-radius: 10px; background: #33261b; }
+#junior-unavailable p { color: #ffe0b3; line-height: 1.5; margin: 0 0 12px; }
+#retry-junior { min-height: 44px; font-size: .9rem; cursor: pointer; }
+#retry-junior:disabled { cursor: wait; opacity: .65; }
 .yape-card {
   padding: clamp(18px, 4vw, 30px);
   border: 1px solid #a065be;

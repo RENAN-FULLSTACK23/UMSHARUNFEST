@@ -18,10 +18,10 @@
   <meta property="og:image:height" content="512">
   <meta property="og:image:alt" content="El mono de UMSHA RUN FEST con un balde junto al árbol de carnaval">
   <link rel="stylesheet" href="css/styles.css?v=9">
-  <link rel="stylesheet" href="css/inscripcion.css?v=4">
+  <link rel="stylesheet" href="css/inscripcion.css?v=5">
   <link rel="stylesheet" href="css/declaration.css">
   <script src="js/registration-media.js?v=2" defer></script>
-  <script type="module" src="js/inscripcion.js?v=5"></script>
+  <script type="module" src="js/inscripcion.js?v=6"></script>
 </head>
 <body class="registration-page">
   <header class="registration-header wrap">
@@ -132,7 +132,11 @@
         <div class="registration-fields">
           <input type="hidden" name="monto_centimos" value="3500">
           <input type="hidden" name="metodo_pago" value="YAPE">
-          <section class="yape-card registration-wide" aria-label="Pago por Yape">
+          <div class="registration-wide" id="junior-unavailable" hidden>
+            <p class="field-error" role="alert">La inscripción de menores no está disponible en este momento. Espera antes de pagar. Si ya pagaste, conserva tu voucher.</p>
+            <button class="button secondary" id="retry-junior" type="button">Volver a comprobar</button>
+          </div>
+          <section class="yape-card registration-wide" id="payment-card" aria-label="Pago por Yape">
             <div class="yape-card-top">
               <img src="ImagenesApoyo/others/yape.jpg" width="60" height="60" alt="Yape">
               <p><span id="price-label">Preventa</span><strong id="price">S/ 35</strong></p>

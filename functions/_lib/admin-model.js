@@ -1,9 +1,10 @@
 import { registrationOrderSchema } from './registration-storage.js';
+import { pdfVersion } from '../../js/registration-rules.js';
 
 const initialized = new WeakSet();
 
 // Migración aditiva. Las inscripciones anteriores se consideran activas sin insertar filas de control.
-export async function migrate(db) {
+export async function migrate(db, junior = false) {
   if (initialized.has(db)) return;
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS umsha_admin_records (
@@ -14,6 +15,10 @@ export async function migrate(db) {
       seq INTEGER PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL,
       registration_id TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch())
     )`),
+    ...(junior ? [db.prepare(`CREATE TABLE IF NOT EXISTS umsha_dj_aprobaciones (
+      inscripcion_id TEXT PRIMARY KEY REFERENCES declaraciones(inscripcion_id) ON DELETE CASCADE,
+      aprobada_en INTEGER NOT NULL, actor TEXT NOT NULL
+    ) WITHOUT ROWID`)] : []),
     db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_document ON inscripciones(tipo_documento, documento)'),
     db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_date ON inscripciones(fecha_registro, id)'),
     ...registrationOrderSchema(db)
@@ -81,9 +86,10 @@ export async function list(db, filters, junior = false) {
   const offset = (filters.page - 1) * pageSize;
   const { sql, args } = filtered(filters);
   // Solo la D1 de menores tiene declaraciones. Obtener los datos privados al abrir el documento.
-  const hasDeclaration = junior
-    ? 'EXISTS (SELECT 1 FROM declaraciones d WHERE d.inscripcion_id = i.id AND d.aceptada = 1)'
-    : '0';
+  const declarationColumns = junior
+    ? `EXISTS (SELECT 1 FROM declaraciones d WHERE d.inscripcion_id = i.id AND d.aceptada = 1) AS hasDeclaration,
+       EXISTS (SELECT 1 FROM umsha_dj_aprobaciones p WHERE p.inscripcion_id = i.id) AS djApproved`
+    : '0 AS hasDeclaration, 0 AS djApproved';
   const [stats, count, rows] = await db.batch([
     db.prepare(summary),
     filters.history
@@ -94,7 +100,7 @@ export async function list(db, filters, junior = false) {
           LEFT JOIN umsha_inscripcion_orden o ON o.inscripcion_id = l.registration_id
           ORDER BY l.seq DESC LIMIT ? OFFSET ?`).bind(pageSize, offset)
       : db.prepare(`SELECT ${columns}, i.voucher_key IS NOT NULL AND i.voucher_key <> '' AS hasVoucher,
-          ${hasDeclaration} AS hasDeclaration
+          ${declarationColumns}
           ${sql} ORDER BY i.numero_orden ${filters.trash ? 'DESC' : 'ASC'} LIMIT ? OFFSET ?`).bind(...args, pageSize, offset)
   ]);
   return { stats: stats.results[0], total: count.results[0].total, rows: rows.results, pageSize };
@@ -118,8 +124,15 @@ export async function change(db, row, actor, action, data = null, challenge = nu
   const purge = action === 'INICIAR BORRADO';
   const args = [revision, data ? null : deleted, Number(purge), row.id, row.revision];
   let condition = '';
-  const paymentOnly = data && !Object.hasOwn(data, 'documento');
-  if (data && !paymentOnly) {
+  const paymentOnly = data && Object.hasOwn(data, 'estado') && !Object.hasOwn(data, 'documento');
+  if (data?.aprobada_en) {
+    // Reservar la revisión solo si la DJ que se revisó sigue pendiente y activa.
+    condition = ` AND a.deleted_at IS NULL AND COALESCE(a.purging, 0) = 0
+      AND EXISTS (SELECT 1 FROM declaraciones d
+        WHERE d.inscripcion_id = i.id AND d.aceptada = 1 AND d.version_pdf = ?)
+      AND NOT EXISTS (SELECT 1 FROM umsha_dj_aprobaciones p WHERE p.inscripcion_id = i.id)`;
+    args.push(pdfVersion);
+  } else if (data && !paymentOnly) {
     condition = ` AND NOT EXISTS (SELECT 1 FROM inscripciones WHERE tipo_documento = 'DNI'
       AND documento = ? AND id <> i.id)`;
     args.push(data.documento);
@@ -135,7 +148,11 @@ export async function change(db, row, actor, action, data = null, challenge = nu
       ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, deleted_at = excluded.deleted_at,
         purging = excluded.purging, challenge = NULL, issued_to = NULL, expires = NULL`).bind(...args)
   ];
-  if (paymentOnly) {
+  if (data?.aprobada_en) {
+    operations.push(db.prepare(`INSERT INTO umsha_dj_aprobaciones (inscripcion_id, aprobada_en, actor)
+      SELECT id, ?, ? FROM umsha_admin_records WHERE id = ? AND revision = ?`)
+      .bind(data.aprobada_en, actor, row.id, revision));
+  } else if (paymentOnly) {
     operations.push(db.prepare(`UPDATE inscripciones SET estado = ?
       WHERE id = ? AND EXISTS (SELECT 1 FROM umsha_admin_records WHERE id = inscripciones.id AND revision = ?)`)
       .bind(data.estado, row.id, revision));

@@ -1,7 +1,7 @@
 import { withAdmin } from '../../_lib/admin-auth.js';
 import * as model from '../../_lib/admin-model.js';
 import { InvalidField, registrationData, submitRegistration } from '../../_lib/registration.js';
-import { juniorDatabase } from '../../_lib/registration-storage.js';
+import { registrationDatabase } from '../../_lib/registration-storage.js';
 import { BodyTooLarge, InvalidBody, json, methodNotAllowed, privateHeaders, readBytes, voucherIdPattern } from '../../_lib/vouchers.js';
 
 const states = ['PENDIENTE', 'CONFIRMADO', 'OBSERVADO'];
@@ -79,6 +79,14 @@ async function mutate(context, row, session, actor, junior) {
   if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return invalid();
   const bytes = await readBytes(request, 4096);
   const body = JSON.parse(new TextDecoder().decode(bytes));
+  if (request.method === 'PATCH' && body?.action === 'aprobar_dj') {
+    if (!junior || row.deleted_at || row.purging || body.confirm !== true) return invalid();
+    const aprobada_en = Math.floor(Date.now() / 1000);
+    const revision = body.revision === row.revision &&
+      await model.change(db, row, actor, 'APROBACIÓN DE DJ', { aprobada_en });
+    if (!revision) return json({ error: 'La inscripción cambió o la DJ ya no está pendiente. Vuelve a abrirla para revisar su estado.' }, 409);
+    return json({ revision, aprobada_en });
+  }
   if (!body || body.revision !== row.revision) return conflict();
   if (request.method === 'PUT') {
     const paymentOnly = Object.keys(body).every(key => ['revision', 'estado'].includes(key));
@@ -110,14 +118,14 @@ export const onRequest = withAdmin(async (context, session) => {
   const { request } = context;
   const params = new URL(request.url).searchParams;
   const junior = params.get('registro') === 'menores';
-  const { db, error } = junior ? await juniorDatabase(context.env) : { db: context.env.INSCRIPCIONES };
+  const { db, error } = await registrationDatabase(context.env, junior);
   if (error) return json({ error }, 503);
   if (!db) return json({ error: 'Registro no habilitado.' }, 503);
   const env = { INSCRIPCIONES: db, VOUCHERS: context.env.VOUCHERS };
   const id = params.get('id');
   const actor = session.slice(0, 12);
   const action = params.get('action');
-  await model.migrate(db);
+  await model.migrate(db, junior);
   if (request.method === 'POST') return junior ? invalid() : submitRegistration(context, actor);
   if (request.method === 'GET' && !id) {
     const options = filters(params);
@@ -134,7 +142,9 @@ export const onRequest = withAdmin(async (context, session) => {
     if (action === 'voucher') return voucher(env, row, actor);
     const { voucher_key, ...details } = row;
     if (junior) {
-      details.dj = await db.prepare('SELECT * FROM declaraciones WHERE inscripcion_id = ?').bind(row.id).first();
+      details.dj = await db.prepare(`SELECT d.*, p.aprobada_en FROM declaraciones d
+        LEFT JOIN umsha_dj_aprobaciones p ON p.inscripcion_id = d.inscripcion_id
+        WHERE d.inscripcion_id = ?`).bind(row.id).first();
       await model.logAction(db, actor, 'CONSULTA DE DECLARACIÓN', row.id);
     }
     return json({ ...details, hasVoucher: Boolean(voucher_key) });

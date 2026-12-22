@@ -9,8 +9,8 @@ export const adminView = `<!doctype html>
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
   <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
-  <link rel="stylesheet" href="/css/admin.css?v=4">
-  <script src="/js/admin.js?v=5" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=5">
+  <script src="/js/admin.js?v=6" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
@@ -74,7 +74,7 @@ export const adminView = `<!doctype html>
       <label class="wide check" data-new><input type="checkbox" name="consentimiento" value="1" required> El participante aceptó las condiciones y autorizó el uso de sus datos.</label>
     </fieldset>
     <button type="button" id="voucher" hidden>Ver voucher privado</button>
-    <button type="button" id="declaration" hidden>Descargar declaración jurada</button>
+    <button type="button" id="declaration" aria-haspopup="dialog" hidden>Ver declaración jurada</button>
     <div class="row actions">
       <button type="button" class="danger" id="remove" hidden>Mover a papelera</button>
       <button type="button" id="restore" hidden>Restaurar</button>
@@ -98,7 +98,13 @@ export const adminView = `<!doctype html>
   <p id="voucher-status" role="status"></p>
   <img id="preview" alt="Comprobante de pago" hidden>
   <section id="dj-view" aria-label="Declaración jurada del participante" hidden>
-    <button id="dj-zoom" aria-pressed="false" aria-controls="dj-page">Ampliar</button>
+    <div class="row dj-tools">
+      <button id="dj-zoom" aria-pressed="false" aria-controls="dj-page">Ampliar</button>
+      <span id="dj-state" role="status"></span>
+      <button id="dj-approve" class="accent" aria-describedby="dj-state" hidden>Aprobar DJ</button>
+      <button id="dj-save" class="accent" hidden>Guardar DJ (PDF)</button>
+    </div>
+    <p id="dj-error" role="alert"></p>
     <div id="dj-page" tabindex="0" role="region" aria-label="Documento desplazable"></div>
   </section>
 </dialog>

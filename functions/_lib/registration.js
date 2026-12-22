@@ -2,7 +2,7 @@ import { imageType, MAX_BYTES } from './voucher-images.js';
 import { ageError, juniorCategory, limaDate, namePattern, pdfVersion, textPattern, validPhone } from '../../js/registration-rules.js';
 import { BodyTooLarge, InvalidBody, json, methodNotAllowed, readBytes } from './vouchers.js';
 import {
-  cleanExpiredRegistrationUploads, juniorDatabase, prepareRegistrationStorage, storeRegistration, takeRegistrationSlot
+  cleanExpiredRegistrationUploads, prepareRegistrationStorage, registrationDatabase, storeRegistration, takeRegistrationSlot
 } from './registration-storage.js';
 
 const maxFormBytes = MAX_BYTES + 16 * 1024;
@@ -156,10 +156,10 @@ export async function submitRegistration(context, actor = null) {
     // Una sola D1 por solicitud, desde el control de intentos hasta la confirmación del registro.
     const junior = form.get('categoria') === juniorCategory;
     if (junior && actor) return json({ error: 'El responsable debe inscribir al menor en el formulario público.' }, 400);
-    const { db, error } = junior ? await juniorDatabase(env) : { db: env.INSCRIPCIONES };
+    const { db, error, code } = await registrationDatabase(env, junior);
     if (error) {
       console.error(error);
-      return json({ error: 'La inscripción de menores no está disponible en este momento. Contacta a la organización.' }, 503);
+      return json({ codigo: code, error: 'La inscripción de menores no está disponible en este momento. Contacta a la organización.' }, 503);
     }
     if (!db) return json({ error: 'La inscripción no está disponible en este momento.' }, 503);
     await prepareRegistrationStorage(db);

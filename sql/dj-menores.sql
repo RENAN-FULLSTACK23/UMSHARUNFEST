@@ -33,3 +33,10 @@ CREATE TABLE IF NOT EXISTS declaraciones (
   aceptada INTEGER NOT NULL CHECK (aceptada = 1),
   recibida_en TEXT NOT NULL
 );
+
+-- El panel también crea esta tabla la primera vez que se consulta el registro de menores.
+CREATE TABLE IF NOT EXISTS umsha_dj_aprobaciones (
+  inscripcion_id TEXT PRIMARY KEY REFERENCES declaraciones(inscripcion_id) ON DELETE CASCADE,
+  aprobada_en INTEGER NOT NULL,
+  actor TEXT NOT NULL
+) WITHOUT ROWID;

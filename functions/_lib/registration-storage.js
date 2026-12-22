@@ -2,17 +2,27 @@ const ready = new WeakMap();
 const uploadTimeoutSeconds = 15 * 60;
 
 // En Pages, DJ_MENORES es el vínculo D1 a umsha-dj-menores-2027.
-// Los diagnósticos de configuración solo se muestran en el panel autenticado.
-export async function juniorDatabase(env) {
+// Los mensajes de configuración solo se muestran en el panel autenticado.
+export async function registrationDatabase(env, junior) {
+  if (!junior) return { db: env.INSCRIPCIONES };
   const db = env.DJ_MENORES;
   if (!db) {
-    return { error: 'Este despliegue no recibe DJ_MENORES. Verifica la vinculación D1 a umsha-dj-menores-2027 en el entorno actual y vuelve a desplegar.' };
+    return {
+      code: 'SIN_VINCULO',
+      error: 'Este despliegue no recibe DJ_MENORES. Verifica la vinculación D1 a umsha-dj-menores-2027 en el entorno actual y vuelve a desplegar.'
+    };
   }
   if (typeof db.prepare !== 'function' || typeof db.batch !== 'function') {
-    return { error: 'Configura DJ_MENORES como vinculación de base D1 a umsha-dj-menores-2027. Una variable de texto no permite consultar la base.' };
+    return {
+      code: 'TIPO_INCORRECTO',
+      error: 'Configura DJ_MENORES como vinculación de base D1 a umsha-dj-menores-2027. Una variable de texto no permite consultar la base.'
+    };
   }
   if (db === env.INSCRIPCIONES) {
-    return { error: 'DJ_MENORES y INSCRIPCIONES comparten la misma conexión. Vincula DJ_MENORES a umsha-dj-menores-2027 y vuelve a desplegar.' };
+    return {
+      code: 'BASE_COMPARTIDA',
+      error: 'DJ_MENORES y INSCRIPCIONES comparten la misma conexión. Vincula DJ_MENORES a umsha-dj-menores-2027 y vuelve a desplegar.'
+    };
   }
   try {
     // Validar las dos tablas antes de crear auxiliares o subir un voucher. No leer datos de participantes.
@@ -23,7 +33,10 @@ export async function juniorDatabase(env) {
         d.fecha_firma, d.version_pdf, d.aceptada, d.recibida_en
       FROM inscripciones i JOIN declaraciones d ON d.inscripcion_id = i.id LIMIT 0`).all();
   } catch {
-    return { error: 'DJ_MENORES está vinculado, pero no se pudo consultar el esquema. Revisa la conexión a umsha-dj-menores-2027 y las tablas inscripciones y declaraciones.' };
+    return {
+      code: 'CONSULTA_FALLIDA',
+      error: 'DJ_MENORES está vinculado, pero no se pudo consultar el esquema. Revisa la conexión a umsha-dj-menores-2027 y las tablas inscripciones y declaraciones.'
+    };
   }
   return { db };
 }
