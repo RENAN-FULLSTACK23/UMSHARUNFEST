@@ -3,6 +3,9 @@ import { pdfVersion } from './registration-rules.js';
 const template = '/DJ_2/DJ_UMSHA_2027_Infantil_Juvenil_10-16.pdf';
 export const stampUrl = '/DJ_2/sellos/sello-responsable.png';
 const approvalUrl = '/DJ_2/sellos/sello-aprobacion.png';
+const approvalX = 441.4;
+const stampSize = 82;
+const stampBottom = 66.5;
 let source;
 
 async function fetchTemplate() {
@@ -60,25 +63,50 @@ async function loadImage(url) {
 function drawStamp(layer, image, x) {
   const ctx = layer.getContext('2d');
   const height = layer.height / ctx.getTransform().d;
-  ctx.drawImage(image, x, height - 66.5 - 82, 82, 82);
+  ctx.drawImage(image, x, height - stampBottom - stampSize, stampSize, stampSize);
+}
+
+export function animateStamp(stamp) {
+  if (!stamp.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  return stamp.animate([
+    { transform: 'scale(1.8) rotate(-20deg)', opacity: 0 },
+    { transform: 'scale(.9) rotate(4deg)', opacity: 1, offset: .65 },
+    { transform: 'none', opacity: 1 }
+  ], { duration: 450, easing: 'ease-out' });
 }
 
 // Cargar antes de solicitar la aprobación y dibujar solo al recibir la confirmación del servidor.
 export async function prepareApprovalStamp() {
   const stamp = await loadImage(approvalUrl);
-  return layer => drawStamp(layer, stamp, 441.4);
+  return async layer => {
+    // Superponer solo el sello, en el mismo recuadro del PDF incluso al ampliar la hoja.
+    const { a, d } = layer.getContext('2d').getTransform();
+    stamp.alt = '';
+    stamp.className = 'dj-approval-stamp';
+    stamp.style.left = (100 * approvalX * a / layer.width) + '%';
+    stamp.style.bottom = (100 * stampBottom * d / layer.height) + '%';
+    stamp.style.width = (100 * stampSize * a / layer.width) + '%';
+    layer.after(stamp);
+    try {
+      await animateStamp(stamp)?.finished;
+    } catch {
+      // Si se interrumpe la animación, la aprobación ya está registrada.
+    }
+    drawStamp(layer, stamp, approvalX);
+    stamp.remove();
+  };
 }
 
 async function declarationLayer(child, dj) {
   if (dj?.version_pdf !== pdfVersion) throw new Error('Versión de la declaración no disponible.');
   const layer = document.createElement('canvas');
-  const [draw, stamp, approve] = await Promise.all([
+  const [draw, stamp, approval] = await Promise.all([
     createPreview(layer), loadImage(stampUrl),
-    dj.aceptada === 1 && dj.aprobada_en ? prepareApprovalStamp() : null
+    dj.aceptada === 1 && dj.aprobada_en ? loadImage(approvalUrl) : null
   ]);
   draw(child, dj);
   drawStamp(layer, stamp, 303.3);
-  approve?.(layer);
+  if (approval) drawStamp(layer, approval, approvalX);
   return layer;
 }
 

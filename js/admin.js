@@ -10,7 +10,7 @@
   const voucherDialog = el('voucher-dialog');
   const djDialog = el('dj-dialog');
   const preview = el('preview');
-  const declarationPdf = () => import('./declaration-pdf.js?v=3');
+  const declarationPdf = () => import('./declaration-pdf.js?v=4');
   const approveDJ = el('dj-approve');
   const saveDJ = el('dj-save');
   const main = document.querySelector('main');
@@ -392,9 +392,11 @@
       row.revision = result.revision;
       row.dj.aprobada_en = result.aprobada_en;
       showApprovalState(row);
+      saveDJ.disabled = true;
       const page = el('dj-page');
-      stamp(page.querySelector('canvas'));
       page.scrollTo(page.scrollWidth, page.scrollHeight);
+      await stamp(page.querySelector('canvas'));
+      saveDJ.disabled = false;
       saveDJ.focus({ preventScroll: true });
       refresh();
     } catch (error) {
@@ -463,7 +465,9 @@
       const canvas = await previewDeclaration(details, details.dj);
       if (request.signal.aborted || !djDialog.open) return;
       viewedDJ = details;
-      el('dj-page').replaceChildren(canvas);
+      const sheet = node('div', '', 'dj-sheet');
+      sheet.append(canvas);
+      el('dj-page').replaceChildren(sheet);
       showApprovalState(details);
       el('dj-status').textContent = '';
       el('dj-zoom').hidden = false;

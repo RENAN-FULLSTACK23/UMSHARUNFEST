@@ -9,8 +9,8 @@ export const adminView = `<!doctype html>
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
   <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
-  <link rel="stylesheet" href="/css/admin.css?v=6">
-  <script src="/js/admin.js?v=7" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=7">
+  <script src="/js/admin.js?v=8" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
@@ -119,7 +119,7 @@ export const adminView = `<!doctype html>
         <p id="dj-guidance">Revisa los datos del menor y del responsable. El sello es permanente.</p>
         <p id="dj-error" role="alert"></p>
       </div>
-      <button type="button" id="dj-approve" class="accent" aria-describedby="dj-guidance" hidden>Aprobar DJ y aplicar sello</button>
+      <button type="button" id="dj-approve" class="accent" aria-describedby="dj-guidance" hidden>Aprobar DJ</button>
       <button type="button" id="dj-save" class="accent" hidden>Guardar DJ (PDF)</button>
     </div>
   </section>

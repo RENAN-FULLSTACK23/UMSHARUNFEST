@@ -104,8 +104,10 @@ fieldset:disabled :is(input, select) { opacity: 1; color: #d0dfec; }
 #dj-error { color: #ffb5b8; }
 #dj-error:empty { display: none; }
 #dj-page { min-height: 0; max-height: 65dvh; overflow: auto; overscroll-behavior: contain; border-radius: 5px; }
+#dj-page .dj-sheet { position: relative; overflow: clip; }
+#dj-page.expanded .dj-sheet { width: max(155%, 950px); }
 #dj-page canvas { display: block; width: 100%; }
-#dj-page.expanded canvas { width: max(155%, 950px); }
+.dj-approval-stamp { position: absolute; pointer-events: none; }
 #voucher-person, #dj-person { margin: 8px 0 14px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.45; }
 #voucher-status, #dj-status { padding: 36px 0; text-align: center; }
 #voucher-status:empty, #dj-status:empty { display: none; }

@@ -1,4 +1,4 @@
-import { createPreview, downloadDeclaration, stampUrl } from './declaration-pdf.js';
+import { animateStamp, createPreview, downloadDeclaration, stampUrl } from './declaration-pdf.js?v=4';
 import { ageError, juniorCategory, limaDate, namePattern, pdfVersion, textPattern, validPhone } from './registration-rules.js';
 
 export function initDeclaration(main, updateSubmit) {
@@ -155,12 +155,8 @@ export function initDeclaration(main, updateSubmit) {
     stamp.hidden = false;
     scroll.scrollTop = scroll.scrollHeight;
     scroll.scrollLeft = (scroll.scrollWidth - scroll.clientWidth) / 2;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && stamp.animate) {
-      animation = stamp.animate([
-        { transform: 'scale(1.8) rotate(-20deg)', opacity: 0 },
-        { transform: 'scale(.9) rotate(4deg)', opacity: 1, offset: .65 },
-        { transform: 'none', opacity: 1 }
-      ], { duration: 450, easing: 'ease-out' });
+    animation = animateStamp(stamp);
+    if (animation) {
       try { await animation.finished; } catch { return; }
     }
     if (!accept.checked) return;
