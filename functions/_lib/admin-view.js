@@ -9,8 +9,8 @@ export const adminView = `<!doctype html>
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
   <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
-  <link rel="stylesheet" href="/css/admin.css?v=7">
-  <script src="/js/admin.js?v=8" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=8">
+  <script src="/js/admin.js?v=9" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
@@ -26,6 +26,10 @@ export const adminView = `<!doctype html>
     </select>
     <button id="new" class="accent">+ Nuevo inscrito</button>
   </div>
+  <section id="age-update" class="row" hidden aria-label="Edad mínima de las categorías libres">
+    <span id="age-update-info"></span>
+    <button type="button" class="accent" id="enable-17">Habilitar desde los 17 años</button>
+  </section>
   <dl class="stats" aria-label="Resumen de inscripciones activas">
     <div><dt>Activos</dt><dd id="total">—</dd></div>
     <div><dt>Mujeres</dt><dd id="mujeres">—</dd></div>
@@ -64,7 +68,7 @@ export const adminView = `<!doctype html>
       <label>Nombres<input name="nombres" required maxlength="60"></label>
       <label>Apellidos<input name="apellidos" required maxlength="60"></label>
       <label>DNI<input name="documento" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric"></label>
-      <label>Edad al día de la carrera<input name="edad" type="number" min="18" max="120" required></label>
+      <label>Edad al día de la carrera<input name="edad" type="number" min="17" max="120" required></label>
       <label>Celular<input name="celular" type="tel" maxlength="24" required></label>
       <label>Ciudad<input name="ciudad" maxlength="100" required></label>
       <label>Categoría<select name="categoria" required><option value="">Elegir categoría</option>${categories}<option hidden value="INFANTIL Y JUVENIL LIBRE">Infantil y Juvenil Libre</option></select></label>
@@ -101,7 +105,7 @@ export const adminView = `<!doctype html>
 <dialog id="dj-dialog" aria-labelledby="dj-title" aria-describedby="dj-person">
   <div class="row dj-heading">
     <div>
-      <span class="dj-category">Infantil y Juvenil Libre</span>
+      <span id="dj-category" class="dj-category"></span>
       <h2 id="dj-title">Declaración jurada</h2>
     </div>
     <div class="row">
@@ -116,7 +120,7 @@ export const adminView = `<!doctype html>
     <div class="row dj-actions">
       <div>
         <span id="dj-state" role="status"></span>
-        <p id="dj-guidance">Revisa los datos del menor y del responsable. El sello es permanente.</p>
+        <p id="dj-guidance"></p>
         <p id="dj-error" role="alert"></p>
       </div>
       <button type="button" id="dj-approve" class="accent" aria-describedby="dj-guidance" hidden>Aprobar DJ</button>

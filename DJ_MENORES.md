@@ -22,7 +22,7 @@ El formulario comprueba la disponibilidad al seleccionar **Infantil y Juvenil Li
 
 ## Registro y consulta
 
-- Se envía una declaración por participante de 10 a 16 años al 24 de enero de 2027. La tarifa es S/ 25. Las dos categorías de adultos mantienen S/ 35 y un mínimo de 18 años.
+- Se envía una declaración por participante de 10 a 16 años al 24 de enero de 2027. La tarifa es S/ 25. [Mujeres Libre y Varones Libre](DJ_ADULTOS.md) mantienen la preventa de S/ 35 y admiten participantes desde los 17 años.
 - **Confirmar declaración** incorpora la autorización al formulario. **Enviar inscripción y declaración** remite los datos con el voucher. Cambiar los datos del menor o del responsable requiere otra aceptación. El borrador del formulario principal se guarda en el navegador. La declaración del adulto se mantiene en memoria hasta enviar o recargar la página.
 - La nueva D1 guarda la inscripción y la declaración enlazadas por el código de inscripción, con la versión del PDF, la aceptación, la fecha local de la declaración y la hora de recepción del servidor. Los comprobantes van al bucket privado. Cada base tiene su propio correlativo y control de DNI duplicado.
 - El sello azul indica la aceptación mediante casilla. La copia del formulario público lleva solo ese sello. El sistema no comprueba la identidad del responsable contra un padrón externo.

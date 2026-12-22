@@ -4,7 +4,12 @@ const uploadTimeoutSeconds = 15 * 60;
 // En Pages, DJ_MENORES es el vínculo D1 a umsha-dj-menores-2027.
 // Los mensajes de configuración solo se muestran en el panel autenticado.
 export async function registrationDatabase(env, junior) {
-  if (!junior) return { db: env.INSCRIPCIONES };
+  if (!junior) {
+    if (env.INSCRIPCIONES && env.INSCRIPCIONES === env.DJ_MENORES) {
+      return { code: 'BASE_COMPARTIDA', error: 'Configura INSCRIPCIONES y DJ_MENORES en bases diferentes.' };
+    }
+    return { db: env.INSCRIPCIONES };
+  }
   const db = env.DJ_MENORES;
   if (!db) {
     return {
@@ -41,6 +46,34 @@ export async function registrationDatabase(env, junior) {
   return { db };
 }
 
+// Solo proponer el cambio para la restricción de edad de la tabla original de adultos.
+export async function adultAgeRule(db) {
+  const sql = await db.prepare("SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = 'inscripciones'").first('sql');
+  if (!sql) throw new Error('No se encontró la tabla de inscripciones.');
+  const normalized = sql.toLowerCase().replace(/[\s"`\[\]]/g, '');
+  if (normalized.includes('edadintegernotnullcheck(edad>=18)')) return 'migrar';
+  if (/edad(?:>=18\b|>17\b|between18and)/.test(normalized)) return 'revisar';
+  return 'vigente';
+}
+
+// Ambas D1 usan los mismos nombres para consultar y aprobar. Solo la de menores pide tutor.
+export function declarationSchema(db, junior) {
+  const statements = [];
+  if (!junior) {
+    statements.push(db.prepare(`CREATE TABLE IF NOT EXISTS declaraciones (
+      inscripcion_id TEXT PRIMARY KEY REFERENCES inscripciones(id) ON DELETE CASCADE,
+      emergencia_nombre TEXT NOT NULL, emergencia_telefono TEXT NOT NULL,
+      lugar_firma TEXT NOT NULL, fecha_firma TEXT NOT NULL, version_pdf TEXT NOT NULL,
+      aceptada INTEGER NOT NULL CHECK (aceptada = 1), recibida_en TEXT NOT NULL
+    ) WITHOUT ROWID`));
+  }
+  statements.push(db.prepare(`CREATE TABLE IF NOT EXISTS umsha_dj_aprobaciones (
+    inscripcion_id TEXT PRIMARY KEY REFERENCES declaraciones(inscripcion_id) ON DELETE CASCADE,
+    aprobada_en INTEGER NOT NULL, actor TEXT NOT NULL
+  ) WITHOUT ROWID`));
+  return statements;
+}
+
 // Ejecutar el lote completo antes de la primera consulta del panel o de la primera inscripción.
 // El correlativo se conserva junto al UUID para identificar también las acciones del historial.
 export function registrationOrderSchema(db) {
@@ -60,10 +93,11 @@ export function registrationOrderSchema(db) {
   ];
 }
 
-export function prepareRegistrationStorage(db) {
+export function prepareRegistrationStorage(db, junior) {
   if (!ready.has(db)) {
     ready.set(db, db.batch([
       ...registrationOrderSchema(db),
+      ...declarationSchema(db, junior),
       db.prepare(`CREATE TABLE IF NOT EXISTS umsha_inscripcion_limits (
         scope TEXT PRIMARY KEY,
         slot INTEGER NOT NULL,
@@ -186,13 +220,14 @@ export async function storeRegistration(db, bucket, data, bytes, type, proof, ac
     if (data.dj) {
       const dj = data.dj;
       // La declaración, la inscripción y la confirmación de la carga comparten la misma transacción D1.
+      const tutor = dj.tutor_dni ? [dj.tutor_nombre, dj.tutor_dni, dj.tutor_vinculo, dj.tutor_celular] : [];
       statements.push(db.prepare(`INSERT INTO declaraciones (
-        inscripcion_id, tutor_nombre, tutor_dni, tutor_vinculo, tutor_celular,
+        inscripcion_id, ${tutor.length ? 'tutor_nombre, tutor_dni, tutor_vinculo, tutor_celular,' : ''}
         emergencia_nombre, emergencia_telefono, lugar_firma, fecha_firma, version_pdf, aceptada, recibida_en
-      ) SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, fecha_registro
+      ) SELECT id, ${tutor.length ? '?, ?, ?, ?,' : ''} ?, ?, ?, ?, ?, 1, fecha_registro
         FROM inscripciones WHERE id = ? AND voucher_key = ?`)
-        .bind(dj.tutor_nombre, dj.tutor_dni, dj.tutor_vinculo, dj.tutor_celular,
-          dj.emergencia_nombre, dj.emergencia_telefono, dj.lugar_firma, dj.fecha_firma, dj.version_pdf, id, key));
+        .bind(...tutor, dj.emergencia_nombre, dj.emergencia_telefono, dj.lugar_firma, dj.fecha_firma,
+          dj.version_pdf, id, key));
     }
     const [, , confirmation] = await db.batch(statements);
     if (confirmation.results.length) return confirmation.results[0];

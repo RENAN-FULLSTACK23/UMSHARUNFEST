@@ -1,37 +1,47 @@
-import { pdfVersion } from './registration-rules.js';
+import { adultPdfVersion, juniorCategory, pdfVersion } from './registration-rules.js?v=2';
 
-const template = '/DJ_2/DJ_UMSHA_2027_Infantil_Juvenil_10-16.pdf';
+const minors = {
+  pdf: '/DJ_2/DJ_UMSHA_2027_Infantil_Juvenil_10-16.pdf', preview: '/DJ_2/declaracion.png',
+  version: pdfVersion, stampBottom: 66.5
+};
+const adults = {
+  pdf: '/DJ_2/DJ_UMSHA_2027_Libre_17-mas.pdf', preview: '/DJ_2/declaracion-libre.png',
+  version: adultPdfVersion, stampBottom: 77.5
+};
+export const templateFor = category => category === juniorCategory ? minors : adults;
 export const stampUrl = '/DJ_2/sellos/sello-responsable.png';
 const approvalUrl = '/DJ_2/sellos/sello-aprobacion.png';
 const approvalX = 441.4;
 const stampSize = 82;
-const stampBottom = 66.5;
-let source;
+const sources = new Map();
 
-async function fetchTemplate() {
-  const response = await fetch(template);
+async function fetchTemplate(template) {
+  const response = await fetch(template.pdf);
   if (!response.ok) throw new Error('PDF no disponible.');
   const bytes = await response.arrayBuffer();
   const hash = await crypto.subtle.digest('SHA-256', bytes);
-  if (Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('') !== pdfVersion) {
+  if (Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('') !== template.version) {
     throw new Error('La plantilla de la declaración cambió.');
   }
   return bytes;
 }
 
-async function loadPdf() {
+async function loadPdf(template) {
   const { PDFDocument } = await import('./vendor/pdf-lib/pdf-lib.esm.min.js');
-  source ??= await fetchTemplate();
-  return PDFDocument.load(source);
+  if (!sources.has(template)) sources.set(template, await fetchTemplate(template));
+  return PDFDocument.load(sources.get(template));
 }
 
 // Leer las posiciones reales de los campos AcroForm. La misma capa sirve para la vista y la copia.
-export async function createPreview(canvas) {
-  const pdf = await loadPdf();
+export async function createPreview(canvas, template) {
+  const pdf = await loadPdf(template);
   const { width, height } = pdf.getPage(0).getSize();
-  const fields = pdf.getForm().getFields().map(field => ({
-    name: field.getName(), ...field.acroField.getWidgets()[0].getRectangle()
-  }));
+  const fields = pdf.getForm().getFields().flatMap(field => {
+    const options = field.getOptions?.();
+    return field.acroField.getWidgets().map((widget, index) => ({
+      name: field.getName(), option: options?.[index], ...widget.getRectangle()
+    }));
+  });
   canvas.width = Math.round(width * 3);
   canvas.height = Math.round(height * 3);
   const ctx = canvas.getContext('2d');
@@ -39,14 +49,31 @@ export async function createPreview(canvas) {
   ctx.fillStyle = '#0f2638';
   ctx.font = 'bold 10px Arial, sans-serif';
   ctx.textBaseline = 'middle';
-  return (child, dj) => {
-    const values = {
-      ...dj, menor_1_nombre: [child.nombres, child.apellidos].join(' ').trim(),
-      menor_1_dni: child.documento, menor_1_edad: child.edad
+  return (person, dj) => {
+    const name = [person.nombres, person.apellidos].join(' ').trim();
+    const values = template === minors ? {
+      ...dj, menor_1_nombre: name, menor_1_dni: person.documento, menor_1_edad: person.edad
+    } : {
+      ...dj, participante_nombre: name, participante_dni: person.documento,
+      participante_edad: person.edad, participante_celular: person.celular,
+      categoria: person.categoria === 'MUJERES LIBRE' ? 'Mujeres_Libre' : 'Hombres_Libre'
     };
     ctx.clearRect(0, 0, width, height);
     for (const field of fields) {
       const value = values[field.name];
+      if (field.option) {
+        if (field.option === value) {
+          const x = field.x, y = height - field.y - field.height;
+          ctx.strokeStyle = '#057153';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x + 2, y + 5);
+          ctx.lineTo(x + 5, y + 8);
+          ctx.lineTo(x + 10, y + 2);
+          ctx.stroke();
+        }
+        continue;
+      }
       if (value) ctx.fillText(value, field.x + 2, height - field.y - field.height / 2, field.width - 4);
     }
   };
@@ -60,7 +87,7 @@ async function loadImage(url) {
 }
 
 // Coordenadas en puntos desde la esquina inferior izquierda del PDF.
-function drawStamp(layer, image, x) {
+function drawStamp(layer, image, x, { stampBottom }) {
   const ctx = layer.getContext('2d');
   const height = layer.height / ctx.getTransform().d;
   ctx.drawImage(image, x, height - stampBottom - stampSize, stampSize, stampSize);
@@ -76,7 +103,8 @@ export function animateStamp(stamp) {
 }
 
 // Cargar antes de solicitar la aprobación y dibujar solo al recibir la confirmación del servidor.
-export async function prepareApprovalStamp() {
+export async function prepareApprovalStamp(category) {
+  const template = templateFor(category);
   const stamp = await loadImage(approvalUrl);
   return async layer => {
     // Superponer solo el sello, en el mismo recuadro del PDF incluso al ampliar la hoja.
@@ -84,7 +112,7 @@ export async function prepareApprovalStamp() {
     stamp.alt = '';
     stamp.className = 'dj-approval-stamp';
     stamp.style.left = (100 * approvalX * a / layer.width) + '%';
-    stamp.style.bottom = (100 * stampBottom * d / layer.height) + '%';
+    stamp.style.bottom = (100 * template.stampBottom * d / layer.height) + '%';
     stamp.style.width = (100 * stampSize * a / layer.width) + '%';
     layer.after(stamp);
     try {
@@ -92,27 +120,28 @@ export async function prepareApprovalStamp() {
     } catch {
       // Si se interrumpe la animación, la aprobación ya está registrada.
     }
-    drawStamp(layer, stamp, approvalX);
+    drawStamp(layer, stamp, approvalX, template);
     stamp.remove();
   };
 }
 
-async function declarationLayer(child, dj) {
-  if (dj?.version_pdf !== pdfVersion) throw new Error('Versión de la declaración no disponible.');
+async function declarationLayer(person, dj, template) {
+  if (dj?.version_pdf !== template.version) throw new Error('Versión de la declaración no disponible.');
   const layer = document.createElement('canvas');
   const [draw, stamp, approval] = await Promise.all([
-    createPreview(layer), loadImage(stampUrl),
+    createPreview(layer, template), loadImage(stampUrl),
     dj.aceptada === 1 && dj.aprobada_en ? loadImage(approvalUrl) : null
   ]);
-  draw(child, dj);
-  drawStamp(layer, stamp, 303.3);
-  if (approval) drawStamp(layer, approval, approvalX);
+  draw(person, dj);
+  drawStamp(layer, stamp, 303.3, template);
+  if (approval) drawStamp(layer, approval, approvalX, template);
   return layer;
 }
 
-export async function previewDeclaration(child, dj) {
+export async function previewDeclaration(person, dj) {
   if (dj?.aceptada !== 1) throw new Error('Declaración no disponible.');
-  const [layer, page] = await Promise.all([declarationLayer(child, dj), loadImage('/DJ_2/declaracion.png')]);
+  const template = templateFor(person.categoria);
+  const [layer, page] = await Promise.all([declarationLayer(person, dj, template), loadImage(template.preview)]);
   const ctx = layer.getContext('2d');
   const { a, d } = ctx.getTransform();
   ctx.save();
@@ -122,9 +151,10 @@ export async function previewDeclaration(child, dj) {
   return layer;
 }
 
-export async function downloadDeclaration(child, dj) {
-  const layer = await declarationLayer(child, dj);
-  const pdf = await loadPdf();
+export async function downloadDeclaration(person, dj) {
+  const template = templateFor(person.categoria);
+  const layer = await declarationLayer(person, dj, template);
+  const pdf = await loadPdf(template);
   const page = pdf.getPage(0);
   pdf.getForm().flatten();
   // Los datos y los sellos forman una sola imagen, sin campos de sello editables.
@@ -132,7 +162,7 @@ export async function downloadDeclaration(child, dj) {
   page.drawImage(content, { x: 0, y: 0, ...page.getSize() });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([await pdf.save()], { type: 'application/pdf' }));
-  link.download = dj.aprobada_en ? 'DJ-UMSHA-2027-aprobada-' + child.id + '.pdf' : 'Declaracion-UMSHA-2027.pdf';
+  link.download = dj.aprobada_en ? 'DJ-UMSHA-2027-aprobada-' + person.id + '.pdf' : 'Declaracion-UMSHA-2027.pdf';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }

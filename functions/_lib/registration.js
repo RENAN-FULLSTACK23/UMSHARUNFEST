@@ -1,8 +1,8 @@
 import { imageType, MAX_BYTES } from './voucher-images.js';
-import { ageError, juniorCategory, limaDate, namePattern, pdfVersion, textPattern, validPhone } from '../../js/registration-rules.js';
+import { adultPdfVersion, ageError, juniorCategory, limaDate, namePattern, pdfVersion, textPattern, validPhone } from '../../js/registration-rules.js';
 import { BodyTooLarge, InvalidBody, json, methodNotAllowed, readBytes } from './vouchers.js';
 import {
-  cleanExpiredRegistrationUploads, prepareRegistrationStorage, registrationDatabase, storeRegistration, takeRegistrationSlot
+  adultAgeRule, cleanExpiredRegistrationUploads, prepareRegistrationStorage, registrationDatabase, storeRegistration, takeRegistrationSlot
 } from './registration-storage.js';
 
 const maxFormBytes = MAX_BYTES + 16 * 1024;
@@ -11,8 +11,9 @@ const fields = new Set([
   'nombres', 'apellidos', 'tipo_documento', 'documento', 'edad', 'fecha_nacimiento', 'ciudad',
   'celular', 'categoria', 'team', 'distancia', 'monto_centimos', 'metodo_pago', 'consentimiento', 'voucher'
 ]);
-const juniorFields = new Set([...fields, 'tutor_nombre', 'tutor_dni', 'tutor_vinculo', 'tutor_celular',
+const adultFields = new Set([...fields,
   'emergencia_nombre', 'emergencia_telefono', 'lugar_firma', 'fecha_firma', 'version_pdf', 'acepta_dj']);
+const juniorFields = new Set([...adultFields, 'tutor_nombre', 'tutor_dni', 'tutor_vinculo', 'tutor_celular']);
 
 export class InvalidField extends Error {
   constructor(field, message) {
@@ -62,7 +63,16 @@ function declarationData(form, participant) {
     if (!validPhone(value)) throw new InvalidField(field, message);
     return value;
   }
-  getChoice(form, 'acepta_dj', ['1'], 'El responsable debe aceptar la declaración jurada.');
+  const junior = participant.categoria === juniorCategory;
+  getChoice(form, 'acepta_dj', ['1'], junior ? 'El responsable debe aceptar la declaración jurada.' : 'Completa y acepta tu declaración jurada.');
+  const dj = {
+    emergencia_nombre: getPattern(form, 'emergencia_nombre', 78, namePattern, 'Revisa el nombre del contacto de emergencia.'),
+    emergencia_telefono: phone('emergencia_telefono'),
+    lugar_firma: getPattern(form, 'lugar_firma', 49, textPattern, 'Indica el lugar de la declaración.'),
+    fecha_firma: getChoice(form, 'fecha_firma', [limaDate()], 'La fecha cambió. Vuelve a aceptar la declaración.'),
+    version_pdf: getChoice(form, 'version_pdf', [junior ? pdfVersion : adultPdfVersion], 'La declaración cambió. Recarga la página y revísala.')
+  };
+  if (!junior) return dj;
   const dni = getPattern(form, 'tutor_dni', 8, /^\d{8}$/, 'Revisa el DNI del responsable.');
   if (dni === participant.documento) throw new InvalidField('tutor_dni', 'El responsable y el menor deben tener DNI distintos.');
   return {
@@ -70,19 +80,15 @@ function declarationData(form, participant) {
     tutor_dni: dni,
     tutor_vinculo: getChoice(form, 'tutor_vinculo', ['Madre', 'Padre', 'Tutor legal'], 'Indica tu vínculo con el menor.'),
     tutor_celular: phone('tutor_celular'),
-    emergencia_nombre: getPattern(form, 'emergencia_nombre', 78, namePattern, 'Revisa el nombre del contacto de emergencia.'),
-    emergencia_telefono: phone('emergencia_telefono'),
-    lugar_firma: getPattern(form, 'lugar_firma', 49, textPattern, 'Indica el lugar de la declaración.'),
-    fecha_firma: getChoice(form, 'fecha_firma', [limaDate()], 'La fecha cambió. Vuelve a aceptar la declaración.'),
-    version_pdf: getChoice(form, 'version_pdf', [pdfVersion], 'La declaración cambió. Recarga la página y revísala.')
+    ...dj
   };
 }
 
 const editable = new Set(['nombres', 'apellidos', 'documento', 'edad', 'ciudad', 'celular', 'categoria', 'team']);
 
-export function registrationData(form, editing = false) {
+export function registrationData(form, editing = false, manual = false) {
   const junior = !editing && form.get('categoria') === juniorCategory;
-  const allowed = editing ? editable : junior ? juniorFields : fields;
+  const allowed = editing ? editable : manual ? fields : junior ? juniorFields : adultFields;
   const seen = new Set();
   for (const field of form.keys()) {
     if (!allowed.has(field) || seen.has(field)) {
@@ -113,7 +119,8 @@ export function registrationData(form, editing = false) {
   };
   if (!/^\+?\d{7,15}$/.test(data.celular)) throw new InvalidField('celular', phoneError);
   if (editing) return data;
-  if (junior) data.dj = declarationData(form, data);
+  // El alta administrativa no equivale a la aceptación personal de una DJ.
+  if (!manual) data.dj = declarationData(form, data);
   data.distancia = Number(getChoice(form, 'distancia', ['6'], 'La distancia de esta carrera es de 6 km.'));
   data.monto_centimos = Number(getChoice(form, 'monto_centimos', [junior ? '2500' : '3500'],
     junior ? 'La tarifa por menor es S/ 25.' : 'La preventa cuesta S/ 35.'));
@@ -159,16 +166,19 @@ export async function submitRegistration(context, actor = null) {
     const { db, error, code } = await registrationDatabase(env, junior);
     if (error) {
       console.error(error);
-      return json({ codigo: code, error: 'La inscripción de menores no está disponible en este momento. Contacta a la organización.' }, 503);
+      return json({ codigo: code, error: 'La inscripción de esta categoría no está disponible en este momento. Contacta a la organización.' }, 503);
     }
     if (!db) return json({ error: 'La inscripción no está disponible en este momento.' }, 503);
-    await prepareRegistrationStorage(db);
+    await prepareRegistrationStorage(db, junior);
     if (!actor && !(await takeRegistrationSlot(db, ip))) {
       return json({ error: 'Se alcanzó el límite temporal de intentos. Intenta más tarde.' }, 429, { 'Retry-After': '600' });
     }
     context.waitUntil(cleanExpiredRegistrationUploads(db, bucket));
 
-    const data = registrationData(form);
+    const data = registrationData(form, false, Boolean(actor));
+    if (!junior && data.edad === 17 && await adultAgeRule(db) !== 'vigente') {
+      return json({ codigo: 'EDAD_17', field: 'edad', error: 'La organización aún debe habilitar el registro de participantes de 17 años. Espera antes de pagar.' }, 503);
+    }
     const file = form.get('voucher');
     if (!(file instanceof Blob) || !file.size) throw new InvalidField('voucher', 'Selecciona la imagen de tu voucher.');
     if (file.size > MAX_BYTES) return json({ field: 'voucher', error: 'El voucher supera el máximo de 5 MB.' }, 413);

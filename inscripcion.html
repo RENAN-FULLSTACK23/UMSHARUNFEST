@@ -19,9 +19,9 @@
   <meta property="og:image:alt" content="El mono de UMSHA RUN FEST con un balde junto al árbol de carnaval">
   <link rel="stylesheet" href="css/styles.css?v=9">
   <link rel="stylesheet" href="css/inscripcion.css?v=5">
-  <link rel="stylesheet" href="css/declaration.css">
+  <link rel="stylesheet" href="css/declaration.css?v=2">
   <script src="js/registration-media.js?v=2" defer></script>
-  <script type="module" src="js/inscripcion.js?v=6"></script>
+  <script type="module" src="js/inscripcion.js?v=7"></script>
 </head>
 <body class="registration-page">
   <header class="registration-header wrap">
@@ -89,26 +89,11 @@
             <p class="field-error" id="age-error" hidden></p>
           </div>
           <div class="registration-field">
-            <label for="category">Categoría <span aria-hidden="true">*</span></label>
-            <select id="category" name="categoria" required aria-describedby="category-error">
-              <option value="">Selecciona una opción</option>
-              <option value="MUJERES LIBRE">Mujeres Libre</option>
-              <option value="VARONES LIBRE">Varones Libre</option>
-              <option value="INFANTIL Y JUVENIL LIBRE">Infantil y Juvenil Libre</option>
-            </select>
-            <p class="field-error" id="category-error" hidden></p>
-          </div>
-          <div class="registration-field">
             <label for="origin">Lugar de procedencia <span aria-hidden="true">*</span></label>
             <input id="origin" name="ciudad" type="text" maxlength="100" placeholder="Ej. Rioja, San Martín" required aria-describedby="origin-error">
             <p class="field-error" id="origin-error" hidden></p>
           </div>
-          <div id="dj-summary" class="registration-wide" hidden>
-            <strong>Declaración jurada del responsable</strong>
-            <p id="dj-state" role="status"></p>
-            <button type="button" id="dj-open" aria-haspopup="dialog" aria-controls="dj-dialog">Completar declaración</button>
-          </div>
-          <div class="registration-field registration-wide">
+          <div class="registration-field">
             <label for="club">Club o equipo <small>Opcional</small></label>
             <input id="club" name="team" type="text" maxlength="100" aria-describedby="club-error">
             <p class="field-error" id="club-error" hidden></p>
@@ -119,10 +104,25 @@
       <fieldset>
         <legend>Contacto (Grupo de WhatsApp)</legend>
         <div class="registration-fields">
-          <div class="registration-field registration-wide">
+          <div class="registration-field">
             <label for="phone">Celular <span aria-hidden="true">*</span></label>
             <input id="phone" name="celular" type="tel" autocomplete="tel" maxlength="24" placeholder="Ej. +51 912 345 678" required aria-describedby="phone-error">
             <p class="field-error" id="phone-error" hidden></p>
+          </div>
+          <div class="registration-field">
+            <label for="category">Categoría <span aria-hidden="true">*</span></label>
+            <select id="category" name="categoria" required aria-describedby="category-error">
+              <option value="">Selecciona una opción</option>
+              <option value="MUJERES LIBRE">Mujeres Libre</option>
+              <option value="VARONES LIBRE">Varones Libre</option>
+              <option value="INFANTIL Y JUVENIL LIBRE">Infantil y Juvenil Libre</option>
+            </select>
+            <p class="field-error" id="category-error" hidden></p>
+          </div>
+          <div id="dj-summary" class="registration-wide" hidden>
+            <strong id="dj-summary-title">Declaración jurada</strong>
+            <p id="dj-state" role="status"></p>
+            <button type="button" id="dj-open" aria-haspopup="dialog" aria-controls="dj-dialog">Completar declaración</button>
           </div>
         </div>
       </fieldset>
@@ -133,7 +133,7 @@
           <input type="hidden" name="monto_centimos" value="3500">
           <input type="hidden" name="metodo_pago" value="YAPE">
           <div class="registration-wide" id="junior-unavailable" hidden>
-            <p class="field-error" role="alert">La inscripción de menores no está disponible en este momento. Espera antes de pagar. Si ya pagaste, conserva tu voucher.</p>
+            <p class="field-error" id="unavailable-message" role="alert"></p>
             <button class="button secondary" id="retry-junior" type="button">Volver a comprobar</button>
           </div>
           <section class="yape-card registration-wide" id="payment-card" aria-label="Pago por Yape">
@@ -167,7 +167,7 @@
 
       <fieldset>
         <legend>Condiciones de participación</legend>
-        <p class="registration-conditions" id="conditions"><span id="age-rule">Infantil y Juvenil Libre admite de 10 a 16 años. Las categorías de adultos admiten desde los 18 años.</span> La inscripción queda sujeta a la validación del pago por los organizadores.</p>
+        <p class="registration-conditions" id="conditions"><span id="age-rule">Infantil y Juvenil Libre admite de 10 a 16 años. Mujeres Libre y Varones Libre admiten desde los 17 años.</span> La inscripción queda sujeta a la validación del pago por los organizadores.</p>
         <div class="registration-field">
             <label class="registration-check" for="terms"><input id="terms" name="consentimiento" value="1" type="checkbox" required aria-describedby="conditions terms-error"> <span>Acepto las condiciones y autorizo a la organización a usar los datos proporcionados para gestionar la inscripción, verificar el pago y atender emergencias. <span aria-hidden="true">*</span></span></label>
           <p class="field-error" id="terms-error" hidden></p>
@@ -187,11 +187,11 @@
     <div class="dj-layout">
       <form id="dj-form" class="registration-form" autocomplete="off" method="dialog">
         <div class="dj-child">
-          <strong>Infantil y Juvenil Libre · 10 a 16 años</strong>
+          <strong id="dj-category"></strong>
           <p id="dj-participant"></p>
           <button type="button" id="dj-edit">Editar datos del menor</button>
         </div>
-        <fieldset>
+        <fieldset id="dj-guardian">
           <legend>Adulto responsable</legend>
           <div class="registration-fields">
             <div class="registration-field registration-wide">
@@ -238,12 +238,12 @@
         <div class="registration-field dj-consent">
           <label class="registration-check" for="dj-accept">
             <input type="checkbox" id="dj-accept" name="acepta_dj" value="1" required disabled>
-            <span>Declaro bajo juramento que soy mayor de edad y que puedo representar al menor. He leído y acepto los términos de la declaración jurada, confirmo que los datos son verídicos y autorizo su participación en la carrera.</span>
+            <span id="dj-consent-text"></span>
           </label>
         </div>
         <p id="dj-notice" role="status"></p>
         <button class="button primary registration-submit" id="dj-confirm" type="submit" disabled>Confirmar declaración</button>
-        <p class="dj-help">La declaración se enviará con la inscripción y el voucher. La tarifa es de S/ 25 por menor.</p>
+        <p class="dj-help" id="dj-help"></p>
       </form>
       <section class="dj-document" aria-label="Vista previa de la declaración jurada">
         <div class="dj-tools">

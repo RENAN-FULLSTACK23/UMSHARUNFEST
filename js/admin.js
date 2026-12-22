@@ -10,7 +10,8 @@
   const voucherDialog = el('voucher-dialog');
   const djDialog = el('dj-dialog');
   const preview = el('preview');
-  const declarationPdf = () => import('./declaration-pdf.js?v=4');
+  const declarationPdf = () => import('./declaration-pdf.js?v=5');
+  const signedFields = ['nombres', 'apellidos', 'documento', 'edad', 'celular', 'categoria'];
   const approveDJ = el('dj-approve');
   const saveDJ = el('dj-save');
   const main = document.querySelector('main');
@@ -43,7 +44,7 @@
       const result = await response.json().catch(() => null);
       throw new Error(result?.error || 'No se pudo completar la operación.');
     }
-    return params.action ? response.blob() : response.json();
+    return params.action && method === 'GET' ? response.blob() : response.json();
   }
 
   function showMessage(text, warning = false) {
@@ -116,6 +117,11 @@
   }
 
   function render(result, automatic) {
+    el('age-update').hidden = junior() || !['migrar', 'revisar'].includes(result.ageRule);
+    el('enable-17').hidden = result.ageRule !== 'migrar';
+    el('age-update-info').textContent = result.ageRule === 'migrar'
+      ? 'La base de adultos todavía exige 18 años. Actualiza el mínimo para Mujeres Libre y Varones Libre.'
+      : 'La base de adultos tiene una restricción de edad que requiere revisión manual.';
     for (const [key, value] of Object.entries(result.stats)) {
       el(key).textContent = key === 'recaudacion' ? money.format(value / 100) : value;
     }
@@ -123,7 +129,7 @@
     const history = view === 'historial';
     const titles = history ? ['Fecha', 'Acción', 'N.º original', 'Inscripción', 'Sesión'] :
       [view === 'papelera' ? 'N.º original' : 'N.º de orden', 'Participante', 'Edad', 'Categoría', 'Ciudad',
-        'Pago', 'Voucher', ...(junior() ? ['DJ'] : []), 'Monto', 'Acciones'];
+        'Pago', 'Voucher', 'DJ', 'Monto', 'Acciones'];
     const heading = document.createElement('tr');
     for (const title of titles) heading.append(node('th', title));
     el('columns').replaceChildren(heading);
@@ -154,9 +160,8 @@
         cell(row.ciudad);
         cell(paymentControl(row, participant));
         cell(row.hasVoucher && !row.purging ? documentButton(row, 'Ver voucher de ' + participant, 'voucher') : '—');
-        if (junior()) {
-          cell(row.hasDeclaration && !row.purging ? documentButton(row, 'Ver declaración jurada de ' + participant, 'dj') : '—');
-        }
+        cell(row.hasDeclaration && !row.purging ? documentButton(row, 'Ver declaración jurada de ' + participant, 'dj')
+          : row.purging ? '—' : node('span', 'Sin DJ', 'no-dj'));
         cell(money.format(row.monto_centimos / 100));
         const actions = node('div', '', 'row-actions');
         const button = node('button', row.purging ? 'Reintentar borrado' : 'Ver detalle');
@@ -217,6 +222,7 @@
     restart();
   }
   registry.onchange = () => {
+    el('age-update').hidden = true;
     filters.elements.categoria.hidden = junior();
     el('new').hidden = junior();
     el('mujeres').parentElement.hidden = junior();
@@ -280,9 +286,9 @@
       fieldGroup('[data-new]', !row);
       fieldGroup('[data-saved]', Boolean(row));
       for (const field of record.querySelectorAll('#fields label:not([data-new], [data-saved]) :is(input, select)')) {
-        field.disabled = junior();
+        field.disabled = junior() || Boolean(row?.dj && signedFields.includes(field.name));
       }
-      el('declaration').hidden = !junior() || !row?.dj || Boolean(row.purging);
+      el('declaration').hidden = !row?.dj || Boolean(row.purging);
       el('fields').disabled = trash;
       el('save').hidden = trash;
       el('save').textContent = row ? 'Guardar cambios' : 'Registrar participante';
@@ -298,11 +304,12 @@
         const details = [row.id, date.format(new Date(row.fecha_registro)), row.distancia + ' km',
           row.metodo_pago, money.format(row.monto_centimos / 100), row.consentimiento ? 'Con consentimiento' : 'Sin consentimiento'];
         if (row.numero_original !== row.numero_orden) details.unshift('N.º original ' + row.numero_original);
+        if (row.dj) details.push('Los datos de la DJ aceptada están protegidos.');
         if (trash) details.push('En papelera desde ' + date.format(row.deleted_at * 1000));
         if (row.purging) details.push('Borrado incompleto. Reintenta para finalizar.');
         el('details').textContent = details.join(' · ');
       } else {
-        el('details').textContent = '6 km · Preventa S/ 35 · Yape · Pago pendiente de validación';
+        el('details').textContent = '6 km · Preventa S/ 35 · Yape · El alta manual queda sin DJ. Para aceptarla, el participante debe usar el formulario público antes del registro.';
       }
       record.hidden = false;
     } catch (error) {
@@ -375,7 +382,7 @@
 
   approveDJ.onclick = async () => {
     const row = viewedDJ;
-    if (!junior() || !djDialog.open || !row || row.dj.aprobada_en || approveDJ.hidden || approveDJ.disabled) return;
+    if (!djDialog.open || !row || row.dj.aprobada_en || approveDJ.hidden || approveDJ.disabled) return;
     approveDJ.disabled = true;
     el('dj-close').disabled = true;
     el('dj-error').textContent = '';
@@ -383,7 +390,7 @@
     let stamp;
     try {
       const { prepareApprovalStamp } = await declarationPdf();
-      stamp = await prepareApprovalStamp();
+      stamp = await prepareApprovalStamp(row.categoria);
       const result = await api({ id: row.id }, 'PATCH', {
         action: 'aprobar_dj', revision: row.revision, confirm: true
       });
@@ -450,9 +457,12 @@
     setZoom(false);
   });
   async function showDeclaration(row) {
-    if (!junior() || djDialog.open || !row) return;
+    if (djDialog.open || !row) return;
     const request = new AbortController();
     djRequest = request;
+    el('dj-category').textContent = junior() ? 'Infantil y Juvenil Libre' : row.categoria;
+    el('dj-guidance').textContent = junior() ? 'Revisa los datos del menor y del responsable. El sello es permanente.'
+      : 'Revisa los datos del participante y su contacto de emergencia. El sello es permanente.';
     el('dj-person').textContent = participantSummary(row);
     el('dj-status').textContent = 'Cargando la declaración jurada…';
     djDialog.showModal();
@@ -517,10 +527,20 @@
     }
   }
 
+  el('enable-17').onclick = () => execute(async () => {
+    if (junior() || !await ask('¿Habilitar inscripciones desde los 17 años?',
+      'Se actualizará la restricción de edad de la base de adultos. Las edades actuales y los registros se conservarán.')) return;
+    await api({ action: 'habilitar_17' }, 'PATCH', { confirm: true });
+    return 'Mujeres Libre y Varones Libre admiten participantes desde los 17 años.';
+  });
+
   record.onsubmit = event => {
     event.preventDefault();
     if (selected?.deleted_at) return;
     const data = new FormData(record);
+    if (!junior() && selected?.dj) {
+      for (const key of signedFields) data.set(key, selected[key]);
+    }
     execute(async () => {
       if (!selected) {
         for (const [key, value] of Object.entries({ tipo_documento: 'DNI', distancia: '6', monto_centimos: '3500', metodo_pago: 'YAPE' })) {
@@ -547,7 +567,7 @@
         await api({ id }, 'PATCH', { revision, action: 'papelera', confirm: true });
         return 'Inscripción en la papelera.';
       }
-      const files = junior() ? 'la inscripción, el voucher y la declaración jurada' : 'la inscripción y el voucher';
+      const files = row.dj || row.hasDeclaration ? 'la inscripción, el voucher y la declaración jurada' : 'la inscripción y el voucher';
       if (!await ask('¿Eliminar definitivamente la inscripción?',
         person + '. Se eliminarán ' + files + '. Esta acción es irreversible.')) return;
       const { token } = await api({ id }, 'PATCH', { revision, action: 'preparar' });

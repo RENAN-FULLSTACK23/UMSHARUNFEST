@@ -7,6 +7,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .row { justify-content: space-between; }
 .top { padding: 17px 0; border-bottom: 1px solid var(--line); }
 .heading { margin: 32px 0 24px; }
+#age-update { padding: 14px 16px; margin-bottom: 20px; border-radius: 12px; border: 1px solid #816536; background: #382e1b; color: #ffe0ab; }
+#age-update-info { flex: 1 1 300px; line-height: 1.45; }
+.no-dj { font-size: .8rem; white-space: nowrap; color: var(--muted); }
 #registry { width: auto; max-width: 100%; }
 body:has(#registry option[value="menores"]:checked) .stats { grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); }
 body:has(#registry option[value="menores"]:checked) .stats div:last-child { grid-column: auto; }

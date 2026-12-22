@@ -1,6 +1,6 @@
 import { openRegistrationDraft } from './registration-draft.js';
-import { initDeclaration } from './declaration.js';
-import { ageError, juniorCategory, namePattern, validPhone } from './registration-rules.js';
+import { initDeclaration } from './declaration.js?v=2';
+import { ageError, juniorCategory, namePattern, validPhone } from './registration-rules.js?v=2';
 
 (async () => {
   const form = document.getElementById('registration-form');
@@ -25,41 +25,53 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   let receiptError = '';
   let sending = false;
   let availabilityRequest;
-  const declaration = initDeclaration(form, (junior, ready) => {
+  const declaration = initDeclaration(form, (selected, ready) => {
     if (sending) return;
-    submit.disabled = junior && (!ready || !unavailable.hidden);
-    submit.textContent = junior ? 'Enviar inscripción y declaración' : 'Inscribirme';
+    submit.disabled = selected && (!ready || !unavailable.hidden);
+    submit.textContent = selected ? 'Enviar inscripción y declaración' : 'Inscribirme';
   });
 
-  function showUnavailable(blocked) {
+  function showUnavailable(blocked, message = '') {
     unavailable.hidden = !blocked;
+    document.getElementById('unavailable-message').textContent = message ||
+      'La inscripción de esta categoría no está disponible en este momento. Espera antes de pagar. Si ya pagaste, conserva tu voucher.';
     document.getElementById('payment-card').hidden = blocked;
     declaration.sync();
   }
 
-  // Consultar antes del pago, sin enviar datos del formulario. El POST vuelve a validar la categoría.
-  async function checkJuniorAvailability() {
+  // Comprobar la D1 antes del pago sin enviar la identidad del participante.
+  async function checkAvailability() {
     availabilityRequest?.abort();
-    if (form.elements.categoria.value !== juniorCategory) {
-      if (!unavailable.hidden) showUnavailable(false);
+    const category = form.elements.categoria.value;
+    if (!category) {
+      showUnavailable(false);
       return;
     }
+    const junior = category === juniorCategory;
+    const age17 = !junior && form.elements.edad.value === '17';
     const request = new AbortController();
     availabilityRequest = request;
     retry.disabled = true;
+    if (age17) showUnavailable(true, 'Comprobando las inscripciones desde los 17 años…');
     try {
-      const response = await fetch(form.action + '?registro=menores', { signal: request.signal, cache: 'no-store' });
+      const response = await fetch(form.action + '?registro=' + (junior ? 'menores' : 'adultos'),
+        { signal: request.signal, cache: 'no-store' });
       const result = await response.json();
-      if (request.signal.aborted || typeof result?.disponible !== 'boolean') return;
-      if (result.disponible && !unavailable.hidden) status.textContent = '';
-      showUnavailable(!result.disponible);
+      if (request.signal.aborted) return;
+      if (age17 && result.edad_minima === 18) {
+        showUnavailable(true, 'El registro de participantes de 17 años está pendiente de habilitación. Espera antes de pagar.');
+      } else {
+        if (result.disponible && !unavailable.hidden) status.textContent = '';
+        showUnavailable(!result.disponible);
+      }
     } catch {
-      // Un fallo de red no indica que falte la base. Conservar el último estado conocido.
+      if (!request.signal.aborted) showUnavailable(true, 'No pudimos verificar la inscripción. Comprueba tu conexión y vuelve a intentarlo antes de pagar.');
     } finally {
       if (!request.signal.aborted) retry.disabled = false;
     }
   }
-  retry.addEventListener('click', checkJuniorAvailability);
+  retry.addEventListener('click', checkAvailability);
+  form.elements.edad.addEventListener('change', checkAvailability);
 
   const missing = {
     'given-name': 'Ingresa tus nombres.',
@@ -207,7 +219,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   form.elements.categoria.addEventListener('change', () => {
     const age = form.elements.edad;
     if (age.value) showError(age, validate(age));
-    checkJuniorAvailability();
+    checkAvailability();
   });
 
   function fieldValue(field) {
@@ -269,7 +281,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
           /^[0-9a-f-]{36}$/i.test(result.id)) {
         form.reset();
         declaration.reset();
-        checkJuniorAvailability();
+        checkAvailability();
         for (const field of draftFields) observedValues.set(field.name, fieldValue(field));
         fileCheck++;
         selectedVoucher = null;
@@ -289,10 +301,10 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
         const order = result.numero_orden ? ' N.º de orden ' + result.numero_orden + '.' : '';
         status.textContent = 'Inscripción recibida.' + order + ' Tu pago está pendiente de validación. Código: ' + result.id;
       } else if (!response.ok && typeof result?.error === 'string') {
-        if (result.codigo && data.get('categoria') === juniorCategory) {
+        if (result.codigo) {
           availabilityRequest?.abort();
           retry.disabled = false;
-          showUnavailable(true);
+          showUnavailable(true, result.error);
         }
         const field = form.elements.namedItem(result.field || '');
         if (field?.id && document.getElementById(field.id + '-error')) {
@@ -337,5 +349,5 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   }
   fieldsets.forEach(fieldset => { fieldset.disabled = false; });
   declaration.reset();
-  checkJuniorAvailability();
+  checkAvailability();
 })();

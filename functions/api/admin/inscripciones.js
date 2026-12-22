@@ -1,7 +1,7 @@
 import { withAdmin } from '../../_lib/admin-auth.js';
 import * as model from '../../_lib/admin-model.js';
 import { InvalidField, registrationData, submitRegistration } from '../../_lib/registration.js';
-import { registrationDatabase } from '../../_lib/registration-storage.js';
+import { adultAgeRule, registrationDatabase } from '../../_lib/registration-storage.js';
 import { BodyTooLarge, InvalidBody, json, methodNotAllowed, privateHeaders, readBytes, voucherIdPattern } from '../../_lib/vouchers.js';
 
 const states = ['PENDIENTE', 'CONFIRMADO', 'OBSERVADO'];
@@ -73,14 +73,10 @@ async function update(db, row, body, actor) {
   return await model.change(db, row, actor, action, data) ? json({ ok: true }) : conflict();
 }
 
-async function mutate(context, row, session, actor, junior) {
-  const { env, request } = context;
+async function mutate({ env, request }, row, session, actor, junior, body) {
   const db = env.INSCRIPCIONES;
-  if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return invalid();
-  const bytes = await readBytes(request, 4096);
-  const body = JSON.parse(new TextDecoder().decode(bytes));
   if (request.method === 'PATCH' && body?.action === 'aprobar_dj') {
-    if (!junior || row.deleted_at || row.purging || body.confirm !== true) return invalid();
+    if (row.deleted_at || row.purging || body.confirm !== true) return invalid();
     const aprobada_en = Math.floor(Date.now() / 1000);
     const revision = body.revision === row.revision &&
       await model.change(db, row, actor, 'APROBACIÓN DE DJ', { aprobada_en });
@@ -132,25 +128,33 @@ export const onRequest = withAdmin(async (context, session) => {
     if (!options) return invalid();
     if (action === 'csv' && !options.trash && !options.history) return exportCsv(db, options, actor);
     if (action) return invalid();
-    return json(await model.list(db, options, junior));
+    const result = await model.list(db, options);
+    if (!junior) result.ageRule = await adultAgeRule(db);
+    return json(result);
   }
   if (!['GET', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return methodNotAllowed('GET, POST, PUT, PATCH, DELETE');
-  if (!voucherIdPattern.test(id || '')) return invalid();
-  const row = await model.findRegistration(db, id, request.method === 'GET' && action !== 'voucher');
-  if (!row) return json({ error: 'Inscripción no encontrada.' }, 404);
+  const ageMigration = request.method === 'PATCH' && !id && action === 'habilitar_17' && params.get('registro') === 'adultos';
+  if (!ageMigration && !voucherIdPattern.test(id || '')) return invalid();
+  const row = ageMigration ? null : await model.findRegistration(db, id, request.method === 'GET' && action !== 'voucher');
+  if (!ageMigration && !row) return json({ error: 'Inscripción no encontrada.' }, 404);
   if (request.method === 'GET') {
     if (action === 'voucher') return voucher(env, row, actor);
     const { voucher_key, ...details } = row;
-    if (junior) {
-      details.dj = await db.prepare(`SELECT d.*, p.aprobada_en FROM declaraciones d
-        LEFT JOIN umsha_dj_aprobaciones p ON p.inscripcion_id = d.inscripcion_id
-        WHERE d.inscripcion_id = ?`).bind(row.id).first();
-      await model.logAction(db, actor, 'CONSULTA DE DECLARACIÓN', row.id);
-    }
+    details.dj = await db.prepare(`SELECT d.*, p.aprobada_en FROM declaraciones d
+      LEFT JOIN umsha_dj_aprobaciones p ON p.inscripcion_id = d.inscripcion_id
+      WHERE d.inscripcion_id = ?`).bind(row.id).first();
+    if (details.dj) await model.logAction(db, actor, 'CONSULTA DE DECLARACIÓN', row.id);
     return json({ ...details, hasVoucher: Boolean(voucher_key) });
   }
   try {
-    return await mutate({ env, request }, row, session, actor, junior);
+    if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return invalid();
+    const body = JSON.parse(new TextDecoder().decode(await readBytes(request, 4096)));
+    if (ageMigration) {
+      if (body?.confirm !== true) return invalid();
+      return await model.enableAge17(db, actor) ? json({ ok: true })
+        : json({ error: 'La restricción de edad de esta base requiere revisión manual.' }, 409);
+    }
+    return await mutate({ env, request }, row, session, actor, junior, body);
   } catch (error) {
     if (error instanceof InvalidField) return json({ error: error.message }, 400);
     if (error instanceof BodyTooLarge) return json({ error: 'Solicitud demasiado grande.' }, 413);

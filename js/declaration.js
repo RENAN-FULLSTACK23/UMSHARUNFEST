@@ -1,5 +1,5 @@
-import { animateStamp, createPreview, downloadDeclaration, stampUrl } from './declaration-pdf.js?v=4';
-import { ageError, juniorCategory, limaDate, namePattern, pdfVersion, textPattern, validPhone } from './registration-rules.js';
+import { animateStamp, createPreview, downloadDeclaration, stampUrl, templateFor } from './declaration-pdf.js?v=5';
+import { ageError, juniorCategory, limaDate, namePattern, textPattern, validPhone } from './registration-rules.js?v=2';
 
 export function initDeclaration(main, updateSubmit) {
   const el = id => document.getElementById(id);
@@ -15,17 +15,23 @@ export function initDeclaration(main, updateSubmit) {
   const identity = ['nombres', 'apellidos', 'documento', 'edad'];
   const defaultRule = el('age-rule').textContent;
   let draw;
-  let loading;
+  let loadedTemplate;
+  let loadId = 0;
   let approved;
   let animation;
   const junior = () => category.value === juniorCategory;
   const clean = value => value.normalize('NFC').trim().replace(/ +/g, ' ');
-  const child = () => Object.fromEntries(identity.map(key => [key, clean(main.elements[key].value)]));
+  const person = () => {
+    const values = Object.fromEntries(identity.map(key => [key, clean(main.elements[key].value)]));
+    values.categoria = category.value;
+    if (!junior()) values.celular = main.elements.celular.value.replace(/[ ()-]/g, '');
+    return values;
+  };
   const declaration = () => ({
     ...Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, clean(value)])),
-    version_pdf: pdfVersion
+    version_pdf: templateFor(category.value).version
   });
-  const snapshot = () => JSON.stringify([child(), declaration()]);
+  const snapshot = () => JSON.stringify([person(), declaration()]);
   const ready = () => Boolean(approved && approved === snapshot() && el('dj-date').value === limaDate());
 
   function resetConsent() {
@@ -39,40 +45,46 @@ export function initDeclaration(main, updateSubmit) {
   }
 
   function sync() {
-    const selected = junior();
+    const selected = Boolean(category.value);
     const complete = selected && ready();
     el('dj-summary').hidden = !selected;
+    el('dj-summary-title').textContent = junior() ? 'Declaración jurada del responsable' : 'Declaración jurada del participante';
     el('dj-summary').toggleAttribute('data-ready', complete);
     el('dj-state').textContent = complete ? 'Declaración aceptada. Se enviará junto con la inscripción.'
-      : 'Falta la autorización del adulto responsable para enviar la inscripción.';
+      : junior() ? 'Falta la autorización del adulto responsable para enviar la inscripción.'
+      : 'Completa y acepta tu declaración jurada para enviar la inscripción.';
     el('dj-open').textContent = complete ? 'Revisar declaración' : 'Completar declaración';
-    el('price-label').textContent = selected ? 'Tarifa por menor' : 'Preventa';
-    el('price').textContent = selected ? 'S/ 25' : 'S/ 35';
-    main.elements.monto_centimos.value = selected ? '2500' : '3500';
-    el('age-rule').textContent = selected ? 'Para participar de los 10 a los 16 años se requiere la declaración jurada del adulto responsable.'
-      : category.value ? 'Debes tener al menos 18 años el día de la carrera.' : defaultRule;
+    el('price-label').textContent = junior() ? 'Tarifa por menor' : 'Preventa';
+    el('price').textContent = junior() ? 'S/ 25' : 'S/ 35';
+    main.elements.monto_centimos.value = junior() ? '2500' : '3500';
+    el('age-rule').textContent = junior() ? 'Para participar de los 10 a los 16 años se requiere la declaración jurada del adulto responsable.'
+      : selected ? 'Debes tener al menos 17 años el día de la carrera.' : defaultRule;
     updateSubmit(selected, complete);
   }
 
-  function invalidChild() {
-    const data = child();
+  function invalidParticipant() {
+    const data = person();
     if (!namePattern.test(data.nombres)) return 'nombres';
     if (!namePattern.test(data.apellidos)) return 'apellidos';
     if (!/^\d{8}$/.test(data.documento)) return 'documento';
-    if (ageError(data.edad, juniorCategory)) return 'edad';
+    if (ageError(data.edad, category.value)) return 'edad';
+    if (!junior() && !validPhone(main.elements.celular.value.trim())) return 'celular';
     return '';
   }
 
   function validationMessage() {
-    const missing = invalidChild();
-    if (missing === 'edad') return 'Revisa la edad del menor. Debe tener entre 10 y 16 años el día de la carrera.';
-    if (missing) return 'Completa los nombres, los apellidos y el DNI del menor en la inscripción.';
+    const missing = invalidParticipant();
+    if (missing === 'edad') return ageError(person().edad, category.value);
+    if (missing === 'celular') return 'Completa tu celular en la inscripción.';
+    if (missing) return 'Completa los nombres, los apellidos y el DNI en la inscripción.';
     const dj = declaration();
-    if (!namePattern.test(dj.tutor_nombre)) return 'Ingresa los nombres y apellidos del responsable.';
-    if (!/^\d{8}$/.test(dj.tutor_dni)) return 'El DNI del responsable debe tener 8 dígitos.';
-    if (dj.tutor_dni === child().documento) return 'El responsable y el menor deben tener DNI distintos.';
-    if (!dj.tutor_vinculo) return 'Selecciona el vínculo con el menor.';
-    if (!validPhone(dj.tutor_celular)) return 'Ingresa un celular válido para el responsable.';
+    if (junior()) {
+      if (!namePattern.test(dj.tutor_nombre)) return 'Ingresa los nombres y apellidos del responsable.';
+      if (!/^\d{8}$/.test(dj.tutor_dni)) return 'El DNI del responsable debe tener 8 dígitos.';
+      if (dj.tutor_dni === person().documento) return 'El responsable y el menor deben tener DNI distintos.';
+      if (!dj.tutor_vinculo) return 'Selecciona el vínculo con el menor.';
+      if (!validPhone(dj.tutor_celular)) return 'Ingresa un celular válido para el responsable.';
+    }
     if (!namePattern.test(dj.emergencia_nombre)) return 'Ingresa el nombre del contacto de emergencia.';
     if (!validPhone(dj.emergencia_telefono)) return 'Ingresa un teléfono de emergencia válido.';
     if (!textPattern.test(dj.lugar_firma)) return 'Indica el lugar de la declaración.';
@@ -80,48 +92,73 @@ export function initDeclaration(main, updateSubmit) {
   }
 
   function render() {
-    const data = child();
+    const data = person();
     el('dj-participant').textContent = [
       [data.nombres, data.apellidos].join(' ').trim() || 'Nombre pendiente',
       'DNI ' + (data.documento || 'pendiente'), data.edad ? data.edad + ' años' : 'Edad pendiente'
-    ].join(' · ');
+    ].join(' · ') + (data.celular ? ' · Cel. ' + data.celular : '');
     draw?.(data, declaration());
     const message = validationMessage();
-    if (invalidChild()) el('dj-participant').textContent += ' · ' + message;
+    if (invalidParticipant()) el('dj-participant').textContent += ' · ' + message;
     accept.disabled = Boolean(message);
     notice.toggleAttribute('data-ready', accept.checked);
-    notice.textContent = message || (accept.checked ? 'Declaración aceptada por el responsable.' : 'Lee el documento y marca la casilla para continuar.');
+    notice.textContent = message || (accept.checked ? 'Declaración aceptada.' : 'Lee el documento y marca la casilla para continuar.');
   }
 
-  async function load() {
-    page.src = '/DJ_2/declaracion.png';
+  async function load(template) {
+    const id = ++loadId;
+    draw = null;
+    loadedTemplate = null;
+    const canvas = document.createElement('canvas');
+    canvas.id = 'dj-values';
+    canvas.setAttribute('aria-hidden', 'true');
+    el('dj-values').replaceWith(canvas);
+    page.src = template.preview;
     stamp.src = stampUrl;
     el('dj-loading').textContent = 'Preparando la declaración…';
     try {
-      const [preview] = await Promise.all([createPreview(el('dj-values')), page.decode(), stamp.decode()]);
+      const [preview] = await Promise.all([createPreview(canvas, template), page.decode(), stamp.decode()]);
+      if (id !== loadId) return;
+      loadedTemplate = template;
       draw = preview;
       el('dj-loading').textContent = '';
       render();
     } catch {
+      if (id !== loadId) return;
       el('dj-loading').textContent = 'No se pudo cargar la declaración. Cierra esta ventana y vuelve a abrirla para reintentar.';
-      loading = null;
     }
   }
 
   function open() {
+    const minor = junior();
+    const template = templateFor(category.value);
     if (!ready()) resetConsent();
+    dialog.toggleAttribute('data-libre', !minor);
+    el('dj-guardian').hidden = el('dj-guardian').disabled = !minor;
+    el('dj-title').textContent = minor ? 'Declaración jurada de autorización' : 'Declaración jurada de participación';
+    el('dj-category').textContent = minor ? 'Infantil y Juvenil Libre · 10 a 16 años'
+      : category.selectedOptions[0].textContent + ' · Desde los 17 años';
+    el('dj-edit').textContent = minor ? 'Editar datos del menor' : 'Editar mis datos';
+    el('dj-original').href = template.pdf;
+    page.alt = el('dj-title').textContent + '. Consulta el PDF original para leer todos los compromisos.';
+    stamp.alt = minor ? 'Sello de aceptación del responsable' : 'Sello de aceptación del participante';
+    el('dj-consent-text').textContent = minor
+      ? 'Declaro bajo juramento que soy mayor de edad y que puedo representar al menor. He leído y acepto los términos de la declaración jurada, confirmo que los datos son verídicos y autorizo su participación en la carrera.'
+      : 'Declaro bajo juramento que mis datos son verídicos. He leído y acepto la declaración de salud y responsabilidad, las bases de la carrera y las condiciones de participación.';
+    el('dj-help').textContent = 'La declaración se enviará con la inscripción y el voucher. ' +
+      (minor ? 'La tarifa es de S/ 25 por menor.' : 'La tarifa de preventa es de S/ 35.');
     el('dj-date').value = limaDate();
     dialog.showModal();
     form.scrollTop = dialog.querySelector('.dj-layout').scrollTop = scroll.scrollTop = scroll.scrollLeft = 0;
+    if (loadedTemplate !== template) load(template);
     render();
-    loading ??= load();
   }
 
   el('dj-open').onclick = open;
   el('dj-close').onclick = () => dialog.close();
   el('dj-edit').onclick = () => {
     dialog.close();
-    main.elements[invalidChild() || 'nombres'].focus();
+    main.elements[invalidParticipant() || 'nombres'].focus();
   };
   dialog.addEventListener('close', () => {
     if (!ready()) resetConsent();
@@ -134,7 +171,7 @@ export function initDeclaration(main, updateSubmit) {
   };
   el('dj-copy').onclick = async () => {
     try {
-      await downloadDeclaration(child(), declaration());
+      await downloadDeclaration(person(), declaration());
     } catch {
       notice.textContent = 'No se pudo descargar la copia. Inténtalo de nuevo.';
     }
@@ -178,21 +215,22 @@ export function initDeclaration(main, updateSubmit) {
     el('dj-open').focus();
   };
   main.addEventListener('input', event => {
-    if (!identity.includes(event.target.name)) return;
+    if (!identity.includes(event.target.name) && (junior() || event.target.name !== 'celular')) return;
     resetConsent();
     sync();
   });
   function reset() {
+    loadId++;
     form.reset();
+    el('dj-guardian').disabled = !junior();
     resetConsent();
     sync();
   }
   category.addEventListener('change', () => {
     reset();
-    if (junior()) open();
+    if (category.value) open();
   });
   function appendTo(data) {
-    if (!junior()) return true;
     if (!ready()) {
       open();
       return false;

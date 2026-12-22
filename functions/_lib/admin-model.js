@@ -1,5 +1,5 @@
-import { registrationOrderSchema } from './registration-storage.js';
-import { pdfVersion } from '../../js/registration-rules.js';
+import { adultAgeRule, declarationSchema, registrationOrderSchema } from './registration-storage.js';
+import { adultPdfVersion, juniorCategory, pdfVersion } from '../../js/registration-rules.js';
 
 const initialized = new WeakSet();
 
@@ -15,15 +15,35 @@ export async function migrate(db, junior = false) {
       seq INTEGER PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL,
       registration_id TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch())
     )`),
-    ...(junior ? [db.prepare(`CREATE TABLE IF NOT EXISTS umsha_dj_aprobaciones (
-      inscripcion_id TEXT PRIMARY KEY REFERENCES declaraciones(inscripcion_id) ON DELETE CASCADE,
-      aprobada_en INTEGER NOT NULL, actor TEXT NOT NULL
-    ) WITHOUT ROWID`)] : []),
+    ...declarationSchema(db, junior),
     db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_document ON inscripciones(tipo_documento, documento)'),
     db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_date ON inscripciones(fecha_registro, id)'),
     ...registrationOrderSchema(db)
   ]);
   initialized.add(db);
+}
+
+// D1 ejecuta el lote completo o lo revierte. No se recrea inscripciones ni se tocan sus claves.
+export async function enableAge17(db, actor) {
+  const rule = await adultAgeRule(db);
+  if (rule !== 'migrar') return rule === 'vigente';
+  const action = 'CATEGORÍAS LIBRES DESDE LOS 17 AÑOS';
+  try {
+    await db.batch([
+      db.prepare('ALTER TABLE inscripciones RENAME COLUMN edad TO umsha_edad_anterior'),
+      db.prepare('ALTER TABLE inscripciones ADD COLUMN edad INTEGER NOT NULL DEFAULT 17 CHECK (edad >= 17)'),
+      db.prepare('UPDATE inscripciones SET edad = umsha_edad_anterior'),
+      // Si falla la copia o se adelantó otra sesión, el NOT NULL de actor revierte el lote.
+      db.prepare(`INSERT INTO umsha_admin_log (actor, action)
+        SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM inscripciones WHERE edad IS NOT umsha_edad_anterior)
+          AND NOT EXISTS (SELECT 1 FROM umsha_admin_log WHERE action = ?) THEN ? END, ?`)
+        .bind(action, actor, action),
+      db.prepare('ALTER TABLE inscripciones DROP COLUMN umsha_edad_anterior')
+    ]);
+  } catch (error) {
+    if (await adultAgeRule(db) !== 'vigente') throw error;
+  }
+  return true;
 }
 
 const source = 'FROM inscripciones i LEFT JOIN umsha_admin_records a ON a.id = i.id';
@@ -43,7 +63,7 @@ const columns = `i.id, i.numero_orden, i.numero_original, i.nombres, i.apellidos
 export function findRegistration(db, id, withOrder = true) {
   // Consultar el voucher o modificar una fila solo requiere una búsqueda por ID.
   if (!withOrder) {
-    return db.prepare(`SELECT i.id, i.tipo_documento, i.estado, i.voucher_key,
+    return db.prepare(`SELECT i.id, i.tipo_documento, i.categoria, i.estado, i.voucher_key,
       COALESCE(a.revision, '0') AS revision, a.deleted_at, COALESCE(a.purging, 0) AS purging
       ${source} WHERE i.id = ?`).bind(id).first();
   }
@@ -81,15 +101,10 @@ const summary = `SELECT COUNT(*) AS total,
   COALESCE(SUM(CASE WHEN i.estado = 'CONFIRMADO' THEN i.monto_centimos ELSE 0 END), 0) AS recaudacion
   ${source} WHERE a.deleted_at IS NULL`;
 
-export async function list(db, filters, junior = false) {
+export async function list(db, filters) {
   const pageSize = 20;
   const offset = (filters.page - 1) * pageSize;
   const { sql, args } = filtered(filters);
-  // Solo la D1 de menores tiene declaraciones. Obtener los datos privados al abrir el documento.
-  const declarationColumns = junior
-    ? `EXISTS (SELECT 1 FROM declaraciones d WHERE d.inscripcion_id = i.id AND d.aceptada = 1) AS hasDeclaration,
-       EXISTS (SELECT 1 FROM umsha_dj_aprobaciones p WHERE p.inscripcion_id = i.id) AS djApproved`
-    : '0 AS hasDeclaration, 0 AS djApproved';
   const [stats, count, rows] = await db.batch([
     db.prepare(summary),
     filters.history
@@ -100,7 +115,8 @@ export async function list(db, filters, junior = false) {
           LEFT JOIN umsha_inscripcion_orden o ON o.inscripcion_id = l.registration_id
           ORDER BY l.seq DESC LIMIT ? OFFSET ?`).bind(pageSize, offset)
       : db.prepare(`SELECT ${columns}, i.voucher_key IS NOT NULL AND i.voucher_key <> '' AS hasVoucher,
-          ${declarationColumns}
+          EXISTS (SELECT 1 FROM declaraciones d WHERE d.inscripcion_id = i.id AND d.aceptada = 1) AS hasDeclaration,
+          EXISTS (SELECT 1 FROM umsha_dj_aprobaciones p WHERE p.inscripcion_id = i.id) AS djApproved
           ${sql} ORDER BY i.numero_orden ${filters.trash ? 'DESC' : 'ASC'} LIMIT ? OFFSET ?`).bind(...args, pageSize, offset)
   ]);
   return { stats: stats.results[0], total: count.results[0].total, rows: rows.results, pageSize };
@@ -131,11 +147,15 @@ export async function change(db, row, actor, action, data = null, challenge = nu
       AND EXISTS (SELECT 1 FROM declaraciones d
         WHERE d.inscripcion_id = i.id AND d.aceptada = 1 AND d.version_pdf = ?)
       AND NOT EXISTS (SELECT 1 FROM umsha_dj_aprobaciones p WHERE p.inscripcion_id = i.id)`;
-    args.push(pdfVersion);
+    args.push(row.categoria === juniorCategory ? pdfVersion : adultPdfVersion);
   } else if (data && !paymentOnly) {
     condition = ` AND NOT EXISTS (SELECT 1 FROM inscripciones WHERE tipo_documento = 'DNI'
       AND documento = ? AND id <> i.id)`;
-    args.push(data.documento);
+    // Los campos impresos en una declaración aceptada no pueden cambiar al editar la ficha.
+    condition += ` AND (NOT EXISTS (SELECT 1 FROM declaraciones WHERE inscripcion_id = i.id)
+      OR (i.nombres = ? AND i.apellidos = ? AND i.documento = ?
+        AND i.edad = ? AND i.celular = ? AND i.categoria = ?))`;
+    args.push(data.documento, data.nombres, data.apellidos, data.documento, data.edad, data.celular, data.categoria);
   }
   if (purge) {
     condition = ' AND a.challenge = ? AND a.issued_to = ? AND a.expires > unixepoch() AND i.voucher_key IS ?';
