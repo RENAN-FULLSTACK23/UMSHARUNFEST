@@ -29,9 +29,9 @@ El formulario comprueba la disponibilidad al seleccionar **Infantil y Juvenil Li
 
 ## Aprobar y guardar la DJ
 
-1. En **Administración → Infantil y Juvenil Libre · DJ**, abre el ojo de la columna **DJ** o entra en **Ver detalle → Ver declaración jurada**. Revisa los datos del menor y del responsable.
-2. Pulsa **Aprobar DJ** una sola vez. La aprobación es definitiva. Al confirmarla el servidor, aparece el sello verde en el recuadro derecho. El estado del pago se gestiona por separado.
-3. Pulsa **Guardar DJ (PDF)** para descargar la copia con ambos sellos. Puedes cerrar el visor y descargarla después. El ojo con una marca verde identifica las declaraciones aprobadas.
+1. En **Administración → Infantil y Juvenil Libre · DJ → Inscritos**, busca la fila del menor. En la columna **DJ** pulsa el ojo que dice **Revisar**. También puedes abrir la misma ventana desde **Ver detalle → Ver declaración jurada**.
+2. Comprueba los datos del menor y del responsable en el documento. Puedes usar **Ampliar**. Debajo de la DJ, pulsa **Aprobar DJ y aplicar sello**. La aprobación es definitiva. Cuando el servidor la confirma, aparece el sello verde en el recuadro derecho. El estado del pago se gestiona por separado.
+3. Pulsa **Guardar DJ (PDF)** para descargar la copia con ambos sellos. Si cierras la ventana, puedes volver a abrir la declaración con el botón verde **Aprobada** de la misma fila.
 
 Tras el despliegue, la primera consulta del panel de menores crea automáticamente `umsha_dj_aprobaciones` en `DJ_MENORES`. Las DJ anteriores quedan pendientes. Cada aprobación guarda la hora del servidor y el identificador abreviado de la sesión administrativa. También queda registrada en **Historial**. El panel impide retirar el sello o aprobar dos veces la misma DJ. La papelera conserva la aprobación y permite consultar la DJ. El borrado definitivo de la inscripción elimina la declaración y su aprobación asociada.
 

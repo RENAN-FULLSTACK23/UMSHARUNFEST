@@ -9,8 +9,8 @@ export const adminView = `<!doctype html>
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
   <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
-  <link rel="stylesheet" href="/css/admin.css?v=5">
-  <script src="/js/admin.js?v=6" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=6">
+  <script src="/js/admin.js?v=7" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
@@ -74,7 +74,7 @@ export const adminView = `<!doctype html>
       <label class="wide check" data-new><input type="checkbox" name="consentimiento" value="1" required> El participante aceptó las condiciones y autorizó el uso de sus datos.</label>
     </fieldset>
     <button type="button" id="voucher" hidden>Ver voucher privado</button>
-    <button type="button" id="declaration" aria-haspopup="dialog" hidden>Ver declaración jurada</button>
+    <button type="button" id="declaration" aria-haspopup="dialog" aria-controls="dj-dialog" hidden>Ver declaración jurada</button>
     <div class="row actions">
       <button type="button" class="danger" id="remove" hidden>Mover a papelera</button>
       <button type="button" id="restore" hidden>Restaurar</button>
@@ -97,15 +97,31 @@ export const adminView = `<!doctype html>
   <p id="voucher-person"></p>
   <p id="voucher-status" role="status"></p>
   <img id="preview" alt="Comprobante de pago" hidden>
-  <section id="dj-view" aria-label="Declaración jurada del participante" hidden>
-    <div class="row dj-tools">
-      <button id="dj-zoom" aria-pressed="false" aria-controls="dj-page">Ampliar</button>
-      <span id="dj-state" role="status"></span>
-      <button id="dj-approve" class="accent" aria-describedby="dj-state" hidden>Aprobar DJ</button>
-      <button id="dj-save" class="accent" hidden>Guardar DJ (PDF)</button>
+</dialog>
+<dialog id="dj-dialog" aria-labelledby="dj-title" aria-describedby="dj-person">
+  <div class="row dj-heading">
+    <div>
+      <span class="dj-category">Infantil y Juvenil Libre</span>
+      <h2 id="dj-title">Declaración jurada</h2>
     </div>
-    <p id="dj-error" role="alert"></p>
-    <div id="dj-page" tabindex="0" role="region" aria-label="Documento desplazable"></div>
+    <div class="row">
+      <button type="button" id="dj-zoom" aria-pressed="false" aria-controls="dj-page" hidden>Ampliar</button>
+      <button type="button" id="dj-close" class="icon-button" aria-label="Cerrar declaración" autofocus>×</button>
+    </div>
+  </div>
+  <p id="dj-person"></p>
+  <p id="dj-status" role="status"></p>
+  <section id="dj-view" aria-label="Revisión de la declaración" hidden>
+    <div id="dj-page" tabindex="0" role="region" aria-label="Declaración jurada del participante"></div>
+    <div class="row dj-actions">
+      <div>
+        <span id="dj-state" role="status"></span>
+        <p id="dj-guidance">Revisa los datos del menor y del responsable. El sello es permanente.</p>
+        <p id="dj-error" role="alert"></p>
+      </div>
+      <button type="button" id="dj-approve" class="accent" aria-describedby="dj-guidance" hidden>Aprobar DJ y aplicar sello</button>
+      <button type="button" id="dj-save" class="accent" hidden>Guardar DJ (PDF)</button>
+    </div>
   </section>
 </dialog>
 <dialog id="confirm" aria-labelledby="question" aria-describedby="explanation">

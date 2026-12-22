@@ -7,7 +7,8 @@
   const editor = el('editor');
   const record = el('record');
   const confirmation = el('confirm');
-  const viewer = el('voucher-dialog');
+  const voucherDialog = el('voucher-dialog');
+  const djDialog = el('dj-dialog');
   const preview = el('preview');
   const declarationPdf = () => import('./declaration-pdf.js?v=3');
   const approveDJ = el('dj-approve');
@@ -21,7 +22,8 @@
   let searchTimer;
   let selected;
   let detailRequest;
-  let documentRequest;
+  let voucherRequest;
+  let djRequest;
   let viewedDJ;
   let working = false;
 
@@ -70,12 +72,18 @@
   }
 
   function documentButton(row, label, type) {
-    const approved = type === 'dj' && row.djApproved;
-    if (approved) label += ' · Aprobada';
-    const eye = iconButton(label, 'eye', () => showDocument(row, type));
-    if (approved) eye.classList.add('approved');
+    const declaration = type === 'dj';
+    const action = row.djApproved ? 'Aprobada' : row.deleted_at ? 'Ver DJ' : 'Revisar';
+    const eye = iconButton(declaration ? label + ' · ' + action : label, 'eye',
+      () => declaration ? showDeclaration(row) : showVoucher(row));
     eye.append(el('eye-icon').content.cloneNode(true));
+    if (declaration) {
+      eye.classList.add('dj-review');
+      eye.classList.toggle('approved', Boolean(row.djApproved));
+      eye.append(node('span', action));
+    }
     eye.setAttribute('aria-haspopup', 'dialog');
+    eye.setAttribute('aria-controls', declaration ? 'dj-dialog' : 'voucher-dialog');
     return eye;
   }
 
@@ -114,7 +122,8 @@
     if (automatic && el('rows').contains(document.activeElement)) return;
     const history = view === 'historial';
     const titles = history ? ['Fecha', 'Acción', 'N.º original', 'Inscripción', 'Sesión'] :
-      [view === 'papelera' ? 'N.º original' : 'N.º de orden', 'Participante', 'Edad', 'Categoría', 'Ciudad', 'Pago', 'Voucher', 'DJ', 'Monto', 'Acciones'];
+      [view === 'papelera' ? 'N.º original' : 'N.º de orden', 'Participante', 'Edad', 'Categoría', 'Ciudad',
+        'Pago', 'Voucher', ...(junior() ? ['DJ'] : []), 'Monto', 'Acciones'];
     const heading = document.createElement('tr');
     for (const title of titles) heading.append(node('th', title));
     el('columns').replaceChildren(heading);
@@ -145,7 +154,9 @@
         cell(row.ciudad);
         cell(paymentControl(row, participant));
         cell(row.hasVoucher && !row.purging ? documentButton(row, 'Ver voucher de ' + participant, 'voucher') : '—');
-        cell(row.hasDeclaration && !row.purging ? documentButton(row, 'Ver declaración jurada de ' + participant, 'dj') : '—');
+        if (junior()) {
+          cell(row.hasDeclaration && !row.purging ? documentButton(row, 'Ver declaración jurada de ' + participant, 'dj') : '—');
+        }
         cell(money.format(row.monto_centimos / 100));
         const actions = node('div', '', 'row-actions');
         const button = node('button', row.purging ? 'Reintentar borrado' : 'Ver detalle');
@@ -193,28 +204,29 @@
     clearTimeout(searchTimer);
     refresh();
   }
-  registry.onchange = () => {
+  function selectView(name) {
+    view = name;
+    for (const tab of document.querySelectorAll('[data-view]')) {
+      tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
+    }
+    filters.hidden = view === 'historial';
+    el('export').hidden = view !== 'activos';
     filters.reset();
+    el('rows').replaceChildren();
+    el('columns').replaceChildren();
+    restart();
+  }
+  registry.onchange = () => {
     filters.elements.categoria.hidden = junior();
     el('new').hidden = junior();
     el('mujeres').parentElement.hidden = junior();
     el('varones').parentElement.hidden = junior();
     for (const stat of document.querySelectorAll('.stats dd')) stat.textContent = '—';
-    el('rows').replaceChildren();
     el('count').textContent = '';
-    restart();
+    selectView('activos');
   };
   for (const tab of document.querySelectorAll('[data-view]')) {
-    tab.addEventListener('click', () => {
-      view = tab.dataset.view;
-      for (const button of tab.parentElement.children) button.setAttribute('aria-pressed', String(tab === button));
-      filters.hidden = view === 'historial';
-      el('export').hidden = view !== 'activos';
-      filters.reset();
-      el('rows').replaceChildren();
-      el('columns').replaceChildren();
-      restart();
-    });
+    tab.addEventListener('click', () => selectView(tab.dataset.view));
   }
   filters.addEventListener('submit', event => { event.preventDefault(); restart(); });
   filters.addEventListener('input', event => {
@@ -270,7 +282,7 @@
       for (const field of record.querySelectorAll('#fields label:not([data-new], [data-saved]) :is(input, select)')) {
         field.disabled = junior();
       }
-      el('declaration').hidden = !row?.dj || Boolean(row.purging);
+      el('declaration').hidden = !junior() || !row?.dj || Boolean(row.purging);
       el('fields').disabled = trash;
       el('save').hidden = trash;
       el('save').textContent = row ? 'Guardar cambios' : 'Registrar participante';
@@ -301,7 +313,7 @@
   }
 
   el('new').onclick = () => showRecord();
-  el('declaration').onclick = () => showDocument(selected, 'dj');
+  el('declaration').onclick = () => showDeclaration(selected);
   el('close').onclick = () => editor.close();
   editor.addEventListener('cancel', event => { if (working) event.preventDefault(); });
   editor.addEventListener('close', () => {
@@ -310,28 +322,62 @@
     record.reset();
   });
 
-  el('voucher').onclick = () => showDocument(selected, 'voucher');
-  el('voucher-close').onclick = () => viewer.close();
-  viewer.addEventListener('cancel', event => {
-    if (el('voucher-close').disabled) event.preventDefault();
+  function participantSummary(row) {
+    return row.nombres + ' ' + row.apellidos + ' · DNI ' + row.documento + ' · ' + money.format(row.monto_centimos / 100);
+  }
+
+  el('voucher').onclick = () => showVoucher(selected);
+  el('voucher-close').onclick = () => voucherDialog.close();
+  voucherDialog.addEventListener('close', () => {
+    voucherRequest?.abort();
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.removeAttribute('src');
+    preview.hidden = true;
+    el('voucher-person').textContent = '';
+  });
+  async function showVoucher(row) {
+    if (voucherDialog.open || !row) return;
+    const request = new AbortController();
+    voucherRequest = request;
+    el('voucher-person').textContent = participantSummary(row);
+    el('voucher-status').textContent = 'Cargando el voucher…';
+    voucherDialog.showModal();
+    try {
+      const blob = await api({ id: row.id, action: 'voucher' }, 'GET', null, request.signal);
+      if (request.signal.aborted) return;
+      preview.src = URL.createObjectURL(blob);
+      await preview.decode();
+      if (request.signal.aborted) return;
+      preview.hidden = false;
+      el('voucher-status').textContent = '';
+    } catch {
+      if (!request.signal.aborted) el('voucher-status').textContent = 'No se pudo mostrar el voucher. Vuelve a intentarlo.';
+    }
+  }
+
+  el('dj-close').onclick = () => djDialog.close();
+  djDialog.addEventListener('cancel', event => {
+    if (el('dj-close').disabled) event.preventDefault();
   });
 
   function showApprovalState(row) {
     const approved = Boolean(row.dj.aprobada_en);
-    approveDJ.hidden = approved || Boolean(row.deleted_at || row.purging);
+    const readOnly = Boolean(row.deleted_at || row.purging);
+    approveDJ.hidden = approved || readOnly;
+    el('dj-guidance').hidden = approveDJ.hidden;
     approveDJ.disabled = false;
     saveDJ.hidden = !approved;
     saveDJ.disabled = false;
     el('dj-state').classList.toggle('approved', approved);
     el('dj-state').textContent = approved ? 'Aprobada · ' + date.format(row.dj.aprobada_en * 1000)
-      : row.deleted_at ? 'En la papelera · Solo lectura' : 'Al aprobar la DJ, el sello será permanente.';
+      : readOnly ? 'En la papelera · Solo lectura' : 'Pendiente de aprobación';
   }
 
   approveDJ.onclick = async () => {
     const row = viewedDJ;
-    if (!row || row.dj.aprobada_en || approveDJ.hidden || approveDJ.disabled) return;
+    if (!junior() || !djDialog.open || !row || row.dj.aprobada_en || approveDJ.hidden || approveDJ.disabled) return;
     approveDJ.disabled = true;
-    el('voucher-close').disabled = true;
+    el('dj-close').disabled = true;
     el('dj-error').textContent = '';
     el('dj-state').textContent = 'Registrando aprobación…';
     let stamp;
@@ -363,7 +409,7 @@
         refresh();
       }
     } finally {
-      el('voucher-close').disabled = false;
+      el('dj-close').disabled = false;
     }
   };
 
@@ -388,56 +434,43 @@
     el('dj-zoom').setAttribute('aria-pressed', String(expanded));
   }
   el('dj-zoom').onclick = () => setZoom(!el('dj-page').classList.contains('expanded'));
-  viewer.addEventListener('close', () => {
-    documentRequest?.abort();
+  djDialog.addEventListener('close', () => {
+    djRequest?.abort();
     viewedDJ = null;
+    el('dj-person').textContent = '';
+    el('dj-status').textContent = '';
     el('dj-state').textContent = '';
     el('dj-error').textContent = '';
+    el('dj-zoom').hidden = true;
     approveDJ.hidden = saveDJ.hidden = true;
-    if (preview.src) URL.revokeObjectURL(preview.src);
-    preview.removeAttribute('src');
-    preview.hidden = true;
     el('dj-view').hidden = true;
     el('dj-page').replaceChildren();
     setZoom(false);
-    el('voucher-person').textContent = '';
   });
-  async function showDocument(row, type) {
-    if (viewer.open || !row) return;
+  async function showDeclaration(row) {
+    if (!junior() || djDialog.open || !row) return;
     const request = new AbortController();
-    documentRequest = request;
-    const declaration = type === 'dj';
-    const description = declaration ? 'la declaración jurada' : 'el voucher';
-    el('voucher-title').textContent = declaration ? 'Declaración jurada' : 'Voucher de pago';
-    el('voucher-person').textContent = row.nombres + ' ' + row.apellidos + ' · DNI ' + row.documento +
-      ' · ' + money.format(row.monto_centimos / 100);
-    el('voucher-status').textContent = 'Cargando ' + description + '…';
-    viewer.showModal();
+    djRequest = request;
+    el('dj-person').textContent = participantSummary(row);
+    el('dj-status').textContent = 'Cargando la declaración jurada…';
+    djDialog.showModal();
     try {
-      if (declaration) {
-        const [details, { previewDeclaration }] = await Promise.all([
-          api({ id: row.id }, 'GET', null, request.signal),
-          declarationPdf()
-        ]);
-        if (request.signal.aborted) return;
-        const canvas = await previewDeclaration(details, details.dj);
-        if (request.signal.aborted) return;
-        viewedDJ = details;
-        showApprovalState(details);
-        el('dj-page').replaceChildren(canvas);
-        el('dj-view').hidden = false;
-        el('dj-page').scrollTo(0, 0);
-      } else {
-        const blob = await api({ id: row.id, action: 'voucher' }, 'GET', null, request.signal);
-        if (request.signal.aborted) return;
-        preview.src = URL.createObjectURL(blob);
-        await preview.decode();
-        if (request.signal.aborted) return;
-        preview.hidden = false;
-      }
-      el('voucher-status').textContent = '';
+      const [details, { previewDeclaration }] = await Promise.all([
+        api({ id: row.id }, 'GET', null, request.signal),
+        declarationPdf()
+      ]);
+      if (request.signal.aborted) return;
+      const canvas = await previewDeclaration(details, details.dj);
+      if (request.signal.aborted || !djDialog.open) return;
+      viewedDJ = details;
+      el('dj-page').replaceChildren(canvas);
+      showApprovalState(details);
+      el('dj-status').textContent = '';
+      el('dj-zoom').hidden = false;
+      el('dj-view').hidden = false;
+      el('dj-page').scrollTo(0, 0);
     } catch (error) {
-      if (!request.signal.aborted) el('voucher-status').textContent = 'No se pudo mostrar ' + description + '. Vuelve a intentarlo.';
+      if (!request.signal.aborted) el('dj-status').textContent = 'No se pudo mostrar la declaración jurada. Vuelve a intentarlo.';
     }
   }
 
@@ -520,7 +553,7 @@
   }
 
   function sync() {
-    if (!document.hidden && !listRequest && !working && !viewer.open && !editor.open) refresh('', true);
+    if (!document.hidden && !listRequest && !working && !voucherDialog.open && !djDialog.open && !editor.open) refresh('', true);
   }
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
