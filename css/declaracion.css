@@ -11,7 +11,7 @@ header > span, .eyebrow { font-size: .75rem; font-weight: 800; letter-spacing: .
 main { padding-block: clamp(20px, 5vh, 56px); }
 .panel { min-width: 0; background: #091c30; border: 1px solid var(--line); border-radius: 18px; padding: clamp(18px, 3vw, 34px); }
 .compact { width: min(100%, 480px); margin: auto; }
-.mascot { object-fit: cover; border-radius: 50%; margin-bottom: 20px; }
+.mascot { height: auto; border-radius: 10px; margin-bottom: 20px; }
 h1, h2 { line-height: 1.05; margin: 0 0 20px; }
 h1 { font-size: clamp(2rem, 4vw, 2.65rem); }
 h2, legend { font-size: 1.4rem; font-weight: 800; letter-spacing: -.035em; }
