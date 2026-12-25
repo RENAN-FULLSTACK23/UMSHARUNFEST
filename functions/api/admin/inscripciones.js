@@ -1,4 +1,5 @@
 import { withAdmin } from '../../_lib/admin-auth.js';
+import { issueLink } from '../../_lib/declaration-links.js';
 import * as model from '../../_lib/admin-model.js';
 import { InvalidField, registrationData, submitRegistration } from '../../_lib/registration.js';
 import { adultAgeRule, registrationDatabase } from '../../_lib/registration-storage.js';
@@ -10,16 +11,18 @@ const invalid = () => json({ error: 'Revisa los datos de la solicitud.' }, 400);
 const conflict = () => json({ error: 'El registro cambió o el DNI ya está registrado. Actualiza la lista y revisa la papelera.' }, 409);
 const ownershipError = () => json({ error: 'No se pudo verificar la pertenencia del voucher.' }, 409);
 
-function filters(params) {
+function filters(params, junior) {
   const page = Number(params.get('page') ?? 1);
   const view = params.get('view') || 'activos';
   const query = (params.get('q') || '').trim();
   const status = params.get('estado') || '';
   const category = params.get('categoria') || '';
+  const dj = params.get('dj') || '';
+  if (dj && (junior || view !== 'activos' || !model.validDJFilter(dj))) return null;
   if (!Number.isInteger(page) || page < 1 || page > 1000000 || query.length > 100 ||
       !['activos', 'papelera', 'historial'].includes(view) ||
       (status && !states.includes(status)) || (category && !categories.includes(category))) return null;
-  return { page, query, status, category, trash: view === 'papelera', history: view === 'historial' };
+  return { page, query, status, category, junior, dj, trash: view === 'papelera', history: view === 'historial' };
 }
 
 function csvCell(value) {
@@ -124,7 +127,7 @@ export const onRequest = withAdmin(async (context, session) => {
   await model.migrate(db, junior);
   if (request.method === 'POST') return junior ? invalid() : submitRegistration(context, actor);
   if (request.method === 'GET' && !id) {
-    const options = filters(params);
+    const options = filters(params, junior);
     if (!options) return invalid();
     if (action === 'csv' && !options.trash && !options.history) return exportCsv(db, options, actor);
     if (action) return invalid();
@@ -153,6 +156,12 @@ export const onRequest = withAdmin(async (context, session) => {
       if (body?.confirm !== true) return invalid();
       return await model.enableAge17(db, actor) ? json({ ok: true })
         : json({ error: 'La restricción de edad de esta base requiere revisión manual.' }, 409);
+    }
+    if (request.method === 'PATCH' && body?.action === 'enlace_dj') {
+      if (junior || row.deleted_at || row.purging || typeof body.renew !== 'boolean') return invalid();
+      if (body.revision !== row.revision) return conflict();
+      const link = await issueLink(db, context.env.ADMIN_ACCESS_KEY, row, actor, body.renew);
+      return link ? json(link) : json({ error: 'Revisa que la ficha esté activa, tenga DNI y siga sin DJ.' }, 409);
     }
     return await mutate({ env, request }, row, session, actor, junior, body);
   } catch (error) {

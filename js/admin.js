@@ -9,6 +9,7 @@
   const confirmation = el('confirm');
   const voucherDialog = el('voucher-dialog');
   const djDialog = el('dj-dialog');
+  const linkDialog = el('link-dialog');
   const preview = el('preview');
   const declarationPdf = () => import('./declaration-pdf.js?v=5');
   const signedFields = ['nombres', 'apellidos', 'documento', 'edad', 'celular', 'categoria'];
@@ -161,7 +162,8 @@
         cell(paymentControl(row, participant));
         cell(row.hasVoucher && !row.purging ? documentButton(row, 'Ver voucher de ' + participant, 'voucher') : '—');
         cell(row.hasDeclaration && !row.purging ? documentButton(row, 'Ver declaración jurada de ' + participant, 'dj')
-          : row.purging ? '—' : node('span', 'Sin DJ', 'no-dj'));
+          : row.purging ? '—' : junior() || row.deleted_at || row.tipo_documento !== 'DNI'
+            ? node('span', 'Sin DJ', 'no-dj') : linkButton(row, participant));
         cell(money.format(row.monto_centimos / 100));
         const actions = node('div', '', 'row-actions');
         const button = node('button', row.purging ? 'Reintentar borrado' : 'Ver detalle');
@@ -215,6 +217,7 @@
       tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
     }
     filters.hidden = view === 'historial';
+    filters.elements.dj.hidden = filters.elements.dj.disabled = junior() || view !== 'activos';
     el('export').hidden = view !== 'activos';
     filters.reset();
     el('rows').replaceChildren();
@@ -309,7 +312,7 @@
         if (row.purging) details.push('Borrado incompleto. Reintenta para finalizar.');
         el('details').textContent = details.join(' · ');
       } else {
-        el('details').textContent = '6 km · Preventa S/ 35 · Yape · El alta manual queda sin DJ. Para aceptarla, el participante debe usar el formulario público antes del registro.';
+        el('details').textContent = '6 km · Preventa S/ 35 · Yape · Después del alta, usa «Enviar DJ» en la fila del participante.';
       }
       record.hidden = false;
     } catch (error) {
@@ -497,6 +500,100 @@
       confirmation.addEventListener('close', () => resolve(confirmation.returnValue === 'yes'), { once: true });
     });
   }
+
+  function linkButton(row, person) {
+    const expired = row.linkExpires && !row.linkActive;
+    const label = row.linkActive ? 'Enlace vigente' : expired ? 'Enlace vencido' : 'Enviar DJ';
+    const button = node('button', label, 'dj-link' + (row.linkActive ? ' live' : expired ? ' expired' : ''));
+    button.type = 'button';
+    button.setAttribute('aria-label', label + ' · ' + person);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', 'link-dialog');
+    button.onclick = () => showLink(row);
+    return button;
+  }
+
+  function showLink(row) {
+    if (linkDialog.open || junior() || working) return;
+    const close = el('link-close');
+    const generate = el('link-generate');
+    const url = el('link-url');
+    const status = el('link-status');
+    const ready = el('link-ready');
+    const send = el('link-send');
+    const raw = row.celular.replace(/[ ()-]/g, '');
+    const phone = /^9\d{8}$/.test(raw) ? '51' + raw : raw.replace(/^\+/, '');
+    const valid = /^519\d{8}$/.test(phone) || /^\+[1-9]\d{6,14}$/.test(raw);
+    el('link-person').textContent = row.nombres + ' ' + row.apellidos + ' · ' + row.categoria + ' · ' + row.celular;
+    el('link-help').textContent = valid ? 'Comprueba el destinatario y pulsa Enviar en WhatsApp. El participante deberá ingresar su DNI.'
+      : 'Verifica el número con su código de país. Puedes copiar el enlace y compartirlo en privado.';
+    send.disabled = !valid;
+    ready.hidden = true;
+    status.textContent = row.linkActive ? '' : (row.linkFailures >= 5 ? 'Se bloqueó por cinco DNI incorrectos. '
+      : row.linkExpires ? 'El enlace anterior venció. ' : '') + 'El enlace personal durará 72 horas y permitirá un solo envío.';
+    generate.textContent = row.linkExpires ? 'Generar nuevo enlace' : 'Generar enlace';
+    linkDialog.showModal();
+
+    async function loadLink(renew) {
+      if (generate.disabled) return;
+      if (renew && !ready.hidden && !await ask('¿Generar un nuevo enlace?',
+        'El anterior dejará de funcionar de inmediato, incluso si el participante está completando su DJ.')) return;
+      close.disabled = generate.disabled = true;
+      ready.hidden = true;
+      url.value = '';
+      status.textContent = 'Preparando enlace…';
+      try {
+        const result = await api({ id: row.id }, 'PATCH', { action: 'enlace_dj', revision: row.revision, renew });
+        if (result.renewRequired) {
+          status.textContent = 'Se necesita un enlace nuevo. Al generarlo, el anterior dejará de funcionar.';
+          return;
+        }
+        row.revision = result.revision;
+        row.linkExpires = result.expira_en;
+        const expires = date.format(result.expira_en * 1000);
+        url.value = location.origin + '/declaracion#token=' + result.token;
+        el('link-expiry').textContent = 'Vence el ' + expires + ' (hora de Lima).';
+        generate.textContent = 'Generar nuevo enlace';
+        ready.hidden = false;
+        status.textContent = '';
+        send.onclick = () => {
+          if (Date.now() >= result.expira_en * 1000) {
+            status.textContent = 'El enlace venció. Genera uno nuevo.';
+            return;
+          }
+          const message = [
+            '🏃 *UMSHA RUN FEST 2027*', '¡Hola, ' + row.nombres + '! 👋',
+            'Tu inscripción en *' + row.categoria + '* ya está registrada. Completa y acepta tu declaración jurada aquí',
+            url.value, 'Ingresa tu DNI para continuar. Este enlace es personal y vence el ' + expires + ' (hora de Lima).',
+            'No necesitas volver a inscribirte ni realizar otro pago.', '¡Nos vemos en la carrera! 🌴'
+          ].join('\n\n');
+          window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+        };
+      } catch (error) {
+        status.textContent = error.message + ' Cierra y actualiza la lista para volver a intentarlo.';
+      } finally {
+        close.disabled = generate.disabled = false;
+      }
+    }
+    el('link-copy').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(url.value);
+        status.textContent = 'Enlace copiado.';
+      } catch {
+        url.select();
+        status.textContent = 'Copia el enlace seleccionado.';
+      }
+    };
+    generate.onclick = () => loadLink(Boolean(row.linkExpires));
+    if (row.linkActive) loadLink(false);
+  }
+  el('link-close').onclick = () => linkDialog.close();
+  linkDialog.oncancel = event => { if (el('link-close').disabled) event.preventDefault(); };
+  linkDialog.onclose = () => {
+    el('link-url').value = el('link-person').textContent = '';
+    el('link-send').onclick = el('link-generate').onclick = el('link-copy').onclick = null;
+    refresh();
+  };
   el('decision').onsubmit = event => { event.preventDefault(); confirmation.close('yes'); };
   el('cancel').onclick = () => confirmation.close();
 
@@ -577,7 +674,7 @@
   }
 
   function sync() {
-    if (!document.hidden && !listRequest && !working && !voucherDialog.open && !djDialog.open && !editor.open) refresh('', true);
+    if (!document.hidden && !listRequest && !working && !voucherDialog.open && !djDialog.open && !linkDialog.open && !editor.open) refresh('', true);
   }
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });

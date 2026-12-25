@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050f1b">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <title>Declaración jurada | UMSHA RUN FEST 2027</title>
+  <link rel="icon" href="/ImagenesApoyo/others/umsha-mono.ico">
+  <link rel="stylesheet" href="/css/styles.css?v=11">
+  <link rel="stylesheet" href="/css/declaracion.css?v=1">
+  <script type="module" src="/js/declaracion.js?v=1"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" aria-label="UMSHA RUN FEST, inicio"><span>UMSHA</span><strong>RUN<span>FEST</span></strong><small>RIOJA · PERÚ</small></a>
+    <span>24 ENE 2027 &nbsp; / &nbsp; 6 KM</span>
+  </header>
+  <main>
+    <section id="access" class="panel compact">
+      <img class="mascot" src="/ImagenesApoyo/others/umsha-whatsapp.png" alt="" width="96" height="96">
+      <p class="eyebrow">Categorías libres · Desde los 17 años</p>
+      <h1>Declaración <em>jurada</em></h1>
+      <form id="check" autocomplete="off" hidden>
+        <p>Para ver tu inscripción y completar la declaración, ingresa el DNI con el que te registraste.</p>
+        <label for="dni">DNI del participante</label>
+        <input id="dni" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" minlength="8" placeholder="8 dígitos" required aria-describedby="limit">
+        <small id="limit">Tras cinco DNI incorrectos, tendrás que solicitar otro enlace.</small>
+        <button id="verify" class="primary">Verificar DNI</button>
+      </form>
+      <p id="notice" role="alert"></p>
+      <noscript>Activa JavaScript para verificar tu DNI.</noscript>
+      <small class="note">Este trámite no requiere un nuevo pago.</small>
+    </section>
+
+    <form id="declaration" autocomplete="off" hidden>
+      <div class="panel">
+        <p class="eyebrow">Inscripción registrada</p>
+        <h1 tabindex="-1" id="heading">Tu declaración <em>jurada</em></h1>
+        <dl>
+          <div class="wide"><dt>Participante</dt><dd id="name"></dd></div>
+          <div><dt>DNI</dt><dd id="documento"></dd></div>
+          <div><dt>Edad en la carrera</dt><dd id="edad"></dd></div>
+          <div><dt>Celular</dt><dd id="celular"></dd></div>
+          <div><dt>Categoría</dt><dd id="categoria"></dd></div>
+        </dl>
+        <p>Si algún dato es incorrecto, comunícate con la organización antes de aceptar.</p>
+        <fieldset id="fields">
+          <legend>Contacto de emergencia</legend>
+          <label>Nombres y apellidos<input name="emergencia_nombre" maxlength="78" required></label>
+          <label>Teléfono<input name="emergencia_telefono" type="tel" maxlength="18" required></label>
+          <label>Lugar de la declaración<input name="lugar_firma" maxlength="49" placeholder="Ciudad o localidad" required></label>
+          <small>Fecha en Lima · <time id="date"></time></small>
+        </fieldset>
+      </div>
+      <section class="panel document">
+        <h2>Revisa el documento</h2>
+        <div class="tools">
+          <a id="original" target="_blank" rel="noopener noreferrer">Abrir PDF original ↗</a>
+          <button id="zoom" type="button" aria-pressed="false" aria-controls="scroll">Ampliar</button>
+        </div>
+        <div id="scroll" tabindex="0" role="region" aria-label="Vista previa de la declaración">
+          <div class="sheet">
+            <img id="page" alt="Declaración de salud y responsabilidad del participante">
+            <canvas id="values" aria-hidden="true"></canvas>
+            <img id="stamp" alt="Sello de aceptación del participante" hidden>
+          </div>
+        </div>
+        <label class="consent">
+          <input id="accept" type="checkbox" required disabled>
+          <span>Declaro bajo juramento que mis datos son verídicos. He leído y acepto la declaración de salud y responsabilidad, las bases de la carrera y las condiciones de participación.</span>
+        </label>
+        <p id="guidance" role="status">Preparando el documento…</p>
+        <p id="error" role="alert"></p>
+        <button id="send" class="primary" disabled>Confirmar y enviar DJ</button>
+        <small>Tienes 30 minutos desde la verificación para enviar la declaración.</small>
+      </section>
+    </form>
+
+    <section id="done" class="panel compact" hidden>
+      <p class="eyebrow">UMSHA RUN FEST 2027</p>
+      <h1 id="receipt" tabindex="-1">¡Declaración <em>recibida!</em></h1>
+      <p>La organización revisará tu declaración. Tu inscripción se mantiene y no necesitas volver a pagar.</p>
+      <a href="/">Volver al evento →</a>
+    </section>
+  </main>
+</body>
+</html>

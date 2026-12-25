@@ -56,14 +56,13 @@ function getAge(value) {
   return age;
 }
 
-function declarationData(form, participant) {
+export function declarationData(form, junior, participantDNI) {
   function phone(field) {
     const message = 'Ingresa un teléfono válido en la declaración jurada.';
     const value = getText(form, field, 18, message);
     if (!validPhone(value)) throw new InvalidField(field, message);
     return value;
   }
-  const junior = participant.categoria === juniorCategory;
   getChoice(form, 'acepta_dj', ['1'], junior ? 'El responsable debe aceptar la declaración jurada.' : 'Completa y acepta tu declaración jurada.');
   const dj = {
     emergencia_nombre: getPattern(form, 'emergencia_nombre', 78, namePattern, 'Revisa el nombre del contacto de emergencia.'),
@@ -74,7 +73,7 @@ function declarationData(form, participant) {
   };
   if (!junior) return dj;
   const dni = getPattern(form, 'tutor_dni', 8, /^\d{8}$/, 'Revisa el DNI del responsable.');
-  if (dni === participant.documento) throw new InvalidField('tutor_dni', 'El responsable y el menor deben tener DNI distintos.');
+  if (dni === participantDNI) throw new InvalidField('tutor_dni', 'El responsable y el menor deben tener DNI distintos.');
   return {
     tutor_nombre: getPattern(form, 'tutor_nombre', 80, namePattern, 'Revisa el nombre del responsable.'),
     tutor_dni: dni,
@@ -120,7 +119,7 @@ export function registrationData(form, editing = false, manual = false) {
   if (!/^\+?\d{7,15}$/.test(data.celular)) throw new InvalidField('celular', phoneError);
   if (editing) return data;
   // El alta administrativa no equivale a la aceptación personal de una DJ.
-  if (!manual) data.dj = declarationData(form, data);
+  if (!manual) data.dj = declarationData(form, junior, data.documento);
   data.distancia = Number(getChoice(form, 'distancia', ['6'], 'La distancia de esta carrera es de 6 km.'));
   data.monto_centimos = Number(getChoice(form, 'monto_centimos', [junior ? '2500' : '3500'],
     junior ? 'La tarifa por menor es S/ 25.' : 'La preventa cuesta S/ 35.'));

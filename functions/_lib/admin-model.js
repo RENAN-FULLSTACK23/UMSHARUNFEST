@@ -1,5 +1,6 @@
 import { adultAgeRule, declarationSchema, registrationOrderSchema } from './registration-storage.js';
 import { adultPdfVersion, juniorCategory, pdfVersion } from '../../js/registration-rules.js';
+import { linkSchema } from './declaration-links.js';
 
 const initialized = new WeakSet();
 
@@ -16,6 +17,7 @@ export async function migrate(db, junior = false) {
       registration_id TEXT, created_at INTEGER NOT NULL DEFAULT (unixepoch())
     )`),
     ...declarationSchema(db, junior),
+    ...(!junior ? [linkSchema(db)] : []),
     db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_document ON inscripciones(tipo_documento, documento)'),
     db.prepare('CREATE INDEX IF NOT EXISTS umsha_admin_date ON inscripciones(fecha_registro, id)'),
     ...registrationOrderSchema(db)
@@ -70,7 +72,19 @@ export function findRegistration(db, id, withOrder = true) {
   return db.prepare(`SELECT ${columns}, i.voucher_key ${numbered} WHERE i.id = ?`).bind(id).first();
 }
 
-function filtered({ trash, query, status, category }) {
+const djFilters = {
+  sin: 'd.inscripcion_id IS NULL',
+  vigente: 'd.inscripcion_id IS NULL AND e.expira_en > unixepoch()',
+  vencido: 'd.inscripcion_id IS NULL AND e.expira_en <= unixepoch()',
+  pendientes: 'd.inscripcion_id IS NOT NULL AND p.inscripcion_id IS NULL',
+  aprobadas: 'p.inscripcion_id IS NOT NULL'
+};
+
+export function validDJFilter(value) {
+  return Object.hasOwn(djFilters, value);
+}
+
+function filtered({ trash, query, status, category, junior, dj }) {
   const conditions = [trash ? 'i.deleted_at IS NOT NULL' : 'i.deleted_at IS NULL'];
   const args = [];
   if (/^#\d+$/.test(query)) {
@@ -89,7 +103,11 @@ function filtered({ trash, query, status, category }) {
     conditions.push('i.categoria = ?');
     args.push(category);
   }
-  return { sql: numbered + ' WHERE ' + conditions.join(' AND '), args };
+  if (dj) conditions.push(djFilters[dj]);
+  const joins = ` LEFT JOIN declaraciones d ON d.inscripcion_id = i.id AND d.aceptada = 1
+    LEFT JOIN umsha_dj_aprobaciones p ON p.inscripcion_id = d.inscripcion_id` +
+    (junior ? '' : ' LEFT JOIN umsha_dj_enlaces e ON e.inscripcion_id = i.id AND e.utilizado_en IS NULL');
+  return { sql: numbered + joins + ' WHERE ' + conditions.join(' AND '), args };
 }
 
 const summary = `SELECT COUNT(*) AS total,
@@ -115,8 +133,9 @@ export async function list(db, filters) {
           LEFT JOIN umsha_inscripcion_orden o ON o.inscripcion_id = l.registration_id
           ORDER BY l.seq DESC LIMIT ? OFFSET ?`).bind(pageSize, offset)
       : db.prepare(`SELECT ${columns}, i.voucher_key IS NOT NULL AND i.voucher_key <> '' AS hasVoucher,
-          EXISTS (SELECT 1 FROM declaraciones d WHERE d.inscripcion_id = i.id AND d.aceptada = 1) AS hasDeclaration,
-          EXISTS (SELECT 1 FROM umsha_dj_aprobaciones p WHERE p.inscripcion_id = i.id) AS djApproved
+          d.inscripcion_id IS NOT NULL AS hasDeclaration, p.inscripcion_id IS NOT NULL AS djApproved
+          ${filters.junior ? '' : `, e.expira_en AS linkExpires, e.expira_en > unixepoch() AS linkActive,
+            e.intentos AS linkFailures`}
           ${sql} ORDER BY i.numero_orden ${filters.trash ? 'DESC' : 'ASC'} LIMIT ? OFFSET ?`).bind(...args, pageSize, offset)
   ]);
   return { stats: stats.results[0], total: count.results[0].total, rows: rows.results, pageSize };
@@ -168,6 +187,16 @@ export async function change(db, row, actor, action, data = null, challenge = nu
       ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, deleted_at = excluded.deleted_at,
         purging = excluded.purging, challenge = NULL, issued_to = NULL, expires = NULL`).bind(...args)
   ];
+  // Revocar antes de cambiar datos impresos o enviar a papelera. Restaurar no reactiva el enlace.
+  if (row.categoria !== juniorCategory && (action === 'A PAPELERA' || data && !paymentOnly && !data.aprobada_en)) {
+    const same = action === 'A PAPELERA' ? [] :
+      [data.nombres, data.apellidos, data.documento, data.edad, data.celular, data.categoria];
+    operations.push(db.prepare(`DELETE FROM umsha_dj_enlaces WHERE inscripcion_id = ? AND utilizado_en IS NULL
+      AND EXISTS (SELECT 1 FROM umsha_admin_records WHERE id = inscripcion_id AND revision = ?)
+      ${same.length ? `AND NOT EXISTS (SELECT 1 FROM inscripciones WHERE id = inscripcion_id
+        AND nombres = ? AND apellidos = ? AND documento = ? AND edad = ? AND celular = ? AND categoria = ?)` : ''}`)
+      .bind(row.id, revision, ...same));
+  }
   if (data?.aprobada_en) {
     operations.push(db.prepare(`INSERT INTO umsha_dj_aprobaciones (inscripcion_id, aprobada_en, actor)
       SELECT id, ?, ? FROM umsha_admin_records WHERE id = ? AND revision = ?`)

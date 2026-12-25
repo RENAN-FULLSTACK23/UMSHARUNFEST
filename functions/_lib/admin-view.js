@@ -9,8 +9,8 @@ export const adminView = `<!doctype html>
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
   <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
-  <link rel="stylesheet" href="/css/admin.css?v=8">
-  <script src="/js/admin.js?v=9" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=9">
+  <script src="/js/admin.js?v=10" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
@@ -51,6 +51,14 @@ export const adminView = `<!doctype html>
     <input name="q" type="search" aria-label="Buscar por orden (ej. #12), nombre, DNI, ciudad o equipo" placeholder="Orden (#12), nombre, DNI, ciudad o equipo" maxlength="100">
     <select name="categoria" aria-label="Categoría"><option value="">Todas las categorías</option>${categories}</select>
     <select name="estado" aria-label="Estado de pago"><option value="">Todos los pagos</option>${states}</select>
+    <select name="dj" aria-label="Estado de la declaración jurada">
+      <option value="">Todas las declaraciones</option>
+      <option value="sin">Sin DJ</option>
+      <option value="vigente">Enlace vigente</option>
+      <option value="vencido">Enlace vencido</option>
+      <option value="pendientes">Pendientes de revisión</option>
+      <option value="aprobadas">Aprobadas</option>
+    </select>
     <button id="export" type="button">Exportar CSV para Excel</button>
   </form>
   <p role="status" id="message"></p>
@@ -127,6 +135,24 @@ export const adminView = `<!doctype html>
       <button type="button" id="dj-save" class="accent" hidden>Guardar DJ (PDF)</button>
     </div>
   </section>
+</dialog>
+<dialog id="link-dialog" aria-labelledby="link-title" aria-describedby="link-person">
+  <div class="row">
+    <h2 id="link-title">Enviar declaración jurada</h2>
+    <button type="button" id="link-close" class="icon-button" aria-label="Cerrar" autofocus>×</button>
+  </div>
+  <p id="link-person"></p>
+  <div id="link-ready" hidden>
+    <label>Enlace personal<input id="link-url" readonly autocomplete="off"></label>
+    <p id="link-expiry"></p>
+    <div class="row">
+      <button id="link-copy" type="button">Copiar enlace</button>
+      <button id="link-send" type="button" class="accent">Enviar por WhatsApp ↗</button>
+    </div>
+    <p id="link-help"></p>
+  </div>
+  <p id="link-status" role="status"></p>
+  <button id="link-generate" type="button">Generar enlace</button>
 </dialog>
 <dialog id="confirm" aria-labelledby="question" aria-describedby="explanation">
   <form id="decision">

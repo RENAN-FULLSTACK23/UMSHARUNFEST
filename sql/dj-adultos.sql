@@ -16,3 +16,17 @@ CREATE TABLE IF NOT EXISTS umsha_dj_aprobaciones (
   aprobada_en INTEGER NOT NULL,
   actor TEXT NOT NULL
 ) WITHOUT ROWID;
+
+-- El panel de adultos crea esta tabla en su primera consulta.
+CREATE TABLE IF NOT EXISTS umsha_dj_enlaces (
+  inscripcion_id TEXT PRIMARY KEY REFERENCES inscripciones(id) ON DELETE CASCADE,
+  nonce TEXT NOT NULL,
+  token_hash TEXT UNIQUE NOT NULL,
+  creado_por TEXT NOT NULL,
+  creado_en INTEGER NOT NULL,
+  expira_en INTEGER NOT NULL,
+  utilizado_en INTEGER,
+  intentos INTEGER NOT NULL DEFAULT 0,
+  permiso_hash TEXT,
+  permiso_hasta INTEGER
+) WITHOUT ROWID;

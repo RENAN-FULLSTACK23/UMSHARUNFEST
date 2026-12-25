@@ -41,7 +41,19 @@ nav { gap: 4px; }
 nav button { background: transparent; color: #b3cbe0; border-color: transparent; }
 nav button[aria-pressed=true] { border-color: var(--sky); background: #00469c44; color: white; }
 .toolbar { margin-bottom: 16px; }
-#filters { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; }
+#filters { display: grid; grid-template-columns: 1fr repeat(4, auto); gap: 10px; }
+#filters:has([name=dj][hidden]) { grid-template-columns: 1fr auto auto auto; }
+.dj-link { font-size: .8rem; padding-inline: 9px; white-space: nowrap; color: #99dcff; }
+.dj-link.live { color: #8afac1; border-color: #27765f; }
+.dj-link.expired { color: #ffb5b8; border-color: #a74956; }
+#link-dialog { width: min(500px, 94vw); line-height: 1.5; }
+#link-dialog h2 { flex: 1; }
+#link-person, #link-help { margin: 14px 0; color: var(--muted); overflow-wrap: anywhere; }
+#link-help, #link-expiry { font-size: .87rem; }
+#link-expiry { margin: 6px 0 16px; color: #8afac1; }
+#link-ready button { flex: 1 1 auto; }
+#link-status { color: #ffda8b; }
+#link-status:empty { display: none; }
 input, select { min-width: 0; width: 100%; font-size: 1rem; }
 #message, #error { color: #b3dfff; margin: 14px 0; overflow-wrap: anywhere; }
 #error, #message.warning { color: #ffb5b8; }
@@ -124,7 +136,8 @@ fieldset:disabled :is(input, select) { opacity: 1; color: #d0dfec; }
 @media (max-width: 1050px) {
   .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .stats div:last-child { grid-column: span 2; }
-  #filters { grid-template-columns: 1fr 1fr; }
+  #filters, #filters:has([name=dj][hidden]) { grid-template-columns: 1fr 1fr; }
+  #filters:has([name=dj]:not([hidden])) input { grid-column: 1 / -1; }
 }
 @media (max-width: 960px) {
   .wrap { width: calc(100% - 28px); }
@@ -151,7 +164,7 @@ fieldset:disabled :is(input, select) { opacity: 1; color: #d0dfec; }
   .dj-actions { padding-top: 10px; }
   .dj-actions button { width: 100%; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #filters, fieldset { grid-template-columns: minmax(0, 1fr); }
+  #filters, #filters:has([name=dj][hidden]), fieldset { grid-template-columns: minmax(0, 1fr); }
   .actions button { flex: 1 1 135px; }
   .pagination { flex-direction: column; }
 }

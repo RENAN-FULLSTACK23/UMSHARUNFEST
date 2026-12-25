@@ -59,7 +59,21 @@ La última consulta debe devolver cero filas. Las inscripciones anteriores al de
 | `declaraciones` | `inscripcion_id` es clave primaria y referencia a la inscripción. Guarda `emergencia_nombre`, `emergencia_telefono`, `lugar_firma`, `fecha_firma`, `version_pdf`, `aceptada` y `recibida_en`. |
 | `umsha_dj_aprobaciones` | `inscripcion_id` es clave primaria y referencia a la DJ. Guarda `aprobada_en` y `actor`, identificador abreviado de la sesión administrativa. |
 
-## 5. Revisar y guardar
+## 5. Solicitar una DJ pendiente por WhatsApp
+
+Publica también `declaracion.html`, `css/declaracion.css`, `js/declaracion.js`, las funciones del servidor y `_routes.json`. Al abrir el panel de adultos se crea `umsha_dj_enlaces` en la D1 de adultos. Usa las vinculaciones y la clave administrativa ya configuradas.
+
+1. En **Administrador → Adultos → Inscritos** elige **Sin DJ**. Aparecen todas las fichas sin declaración, incluidas las que ya tienen enlace. También puedes filtrar por **Enlace vigente**, **Enlace vencido**, **Pendientes de revisión** y **Aprobadas**. **Todas las declaraciones** restablece el filtro. El CSV respeta los filtros.
+2. Pulsa **Enviar DJ → Generar enlace**. Comprueba el celular y pulsa **Enviar por WhatsApp**. Verifica el destinatario y confirma el envío en WhatsApp. También puedes usar **Copiar enlace** para compartirlo en privado. El panel registra la generación del enlace, sin confirmar la entrega del mensaje.
+3. El enlace personal dura 72 horas. **Enlace vigente** permite volver a compartirlo sin reiniciar el plazo ni los intentos. **Generar nuevo enlace** anula el anterior y cualquier verificación en curso. Si se agotan los cinco intentos de DNI, el enlace aparece en **Enlace vencido** con el motivo al abrirlo.
+4. El participante ingresa los ocho dígitos de su DNI antes de ver los datos. El sistema compara el DNI con la inscripción. Esto no acredita la identidad contra una fuente externa. Cada verificación correcta habilita el envío durante 30 minutos, como máximo hasta el vencimiento del enlace, y sustituye a la anterior. Si se agota ese tiempo, puede volver a abrir el enlace vigente y verificarse.
+5. El participante completa el contacto de emergencia y el lugar, revisa la fecha de Lima y el documento, marca la aceptación y pulsa **Confirmar y enviar DJ**. Si cambia los datos debe volver a aceptar. Tras el envío, el enlace deja de funcionar y la ficha aparece en **Pendientes de revisión**. Pulsa **Actualizar** si aún no ves el cambio.
+
+El flujo sirve también para altas manuales. Los cambios en datos impresos o el traslado a la papelera invalidan el enlace pendiente. El cambio de pago lo conserva. El enlace lleva el código en el fragmento `#token=`. Comparte la dirección completa, sin incluir el DNI en el mensaje.
+
+Para probar el flujo del servidor con inscripciones ficticias y SQLite en memoria, usa Node 22.17 o compatible y ejecuta `node --experimental-sqlite --experimental-default-type=module tests/declaracion.mjs`.
+
+## 6. Revisar y guardar
 
 - Seleccionar **Mujeres Libre** o **Varones Libre** abre la DJ del participante. El PDF toma los nombres, DNI, edad, celular y categoría del formulario. Varones Libre corresponde a la casilla «Hombres Libre». El participante completa su contacto de emergencia y lugar de declaración. La fecha usa la hora de Lima.
 - Tras leer la DJ, el participante marca la aceptación, comprueba el sello azul y pulsa **Confirmar declaración**. El envío final guarda la inscripción y su DJ juntas. Si cambia un dato impreso, debe volver a aceptar.
