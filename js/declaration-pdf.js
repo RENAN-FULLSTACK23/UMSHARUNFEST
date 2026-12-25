@@ -162,7 +162,8 @@ export async function downloadDeclaration(person, dj) {
   page.drawImage(content, { x: 0, y: 0, ...page.getSize() });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([await pdf.save()], { type: 'application/pdf' }));
-  link.download = dj.aprobada_en ? 'DJ-UMSHA-2027-aprobada-' + person.id + '.pdf' : 'Declaracion-UMSHA-2027.pdf';
+  const firstName = person.nombres.trim().split(/\s+/, 1)[0];
+  link.download = dj.aprobada_en ? 'DJ-UMSHA-Aprobada-' + firstName + '.pdf' : 'Declaracion-UMSHA-2027.pdf';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }

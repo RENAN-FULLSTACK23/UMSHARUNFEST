@@ -11,7 +11,7 @@
   const djDialog = el('dj-dialog');
   const linkDialog = el('link-dialog');
   const preview = el('preview');
-  const declarationPdf = () => import('./declaration-pdf.js?v=5');
+  const declarationPdf = () => import('./declaration-pdf.js?v=6');
   const signedFields = ['nombres', 'apellidos', 'documento', 'edad', 'celular', 'categoria'];
   const approveDJ = el('dj-approve');
   const saveDJ = el('dj-save');

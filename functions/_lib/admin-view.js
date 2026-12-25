@@ -10,7 +10,7 @@ export const adminView = `<!doctype html>
   <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
   <link rel="stylesheet" href="/css/admin.css?v=9">
-  <script src="/js/admin.js?v=10" defer></script>
+  <script src="/js/admin.js?v=11" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
