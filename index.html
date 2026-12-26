@@ -15,10 +15,10 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="UMSHA RUN FEST con el mono y el árbol de carnaval">
   <link rel="stylesheet" href="css/styles.css?v=12">
-  <link rel="stylesheet" href="css/recorrido.css?v=1">
+  <link rel="stylesheet" href="css/recorrido.css?v=2">
   <link rel="stylesheet" href="css/photo-editor.css?v=4">
   <script src="js/main.js?v=11" defer></script>
-  <script src="js/recorrido.js?v=1" defer></script>
+  <script src="js/recorrido.js?v=2" defer></script>
   <script src="js/visitors.js?v=2" defer></script>
   <script src="js/admin-access.js?v=2" defer></script>
 </head>
@@ -80,7 +80,7 @@
   </div>
   <figure class="course-map" aria-label="Mapa interactivo del recorrido">
     <div class="course-stage">
-      <svg class="course-track" viewBox="2600 4010 2960 1680" role="img" aria-label="Circuito de Rioja con salida y llegada en el Balneario San Juan de Urifico">
+      <svg class="course-track" viewBox="2470 2680 4450 2640" role="img" aria-label="Circuito de Rioja con salida y llegada en el Balneario San Juan de Urifico">
         <defs>
           <!-- Los 112 puntos del GPX de la carrera, en la misma cuadrícula métrica que mapa.svg. -->
           <path id="course-path" vector-effect="non-scaling-stroke" pathLength="1"
@@ -99,23 +99,57 @@
               4131.3,3887.2 4125.8,3868.4 4071.5,3860.7 4047.2,3847.4 4031.7,3826.4 4030.6,3806.5 4041.7,3754.5 4061.6,3697
               4081.5,3639.5 4151.2,3640.6 4167.9,3593.1 4160.1,3500.2 4151.2,3449.3 4142.4,3398.4 4135.8,3347.6 4129.1,3296.7"/>
         </defs>
-        <g class="course-terrain" transform="translate(0 9500) rotate(-90)">
-          <image href="ImagenesApoyo/Recorrido/mapa.svg" x="3300" y="2450" width="2700" height="3200"/>
+        <g class="course-terrain">
+          <image href="ImagenesApoyo/Recorrido/mapa.svg?v=2" x="2400" y="2450" width="4600" height="3000"/>
           <g class="course-labels" text-anchor="middle">
-            <g transform="translate(4674 4162)"><text y="76">Plaza de Armas</text></g>
-            <g transform="translate(4990 3526)"><text y="140">Estadio de Rioja</text></g>
+            <text x="4674" y="4236">Plaza de Armas</text>
+            <text class="map-city" x="4674" y="4050">RIOJA</text>
+            <g class="map-context">
+              <text x="4800" y="3695">Estadio de Rioja</text>
+              <text transform="translate(5960 4140)">Aeropuerto<tspan x="0" dy="1.18em">Juan Simons Vela</tspan></text>
+              <text transform="translate(3520 3500) rotate(-31)" class="map-water">Río Uquihua</text>
+              <text transform="translate(6355 4520) rotate(-74)" class="map-water">Río Tonchima</text>
+              <text transform="translate(3310 4080) rotate(-23)">Jr. Juan Pablo Mori</text>
+              <text transform="translate(3690 4598) rotate(13)">Jr. Chachapoyas</text>
+              <text transform="translate(5650 3000) rotate(-13)">Fernando Belaúnde Terry</text>
+            </g>
+            <g class="map-streets">
+              <text transform="translate(4315 3750) rotate(46)">Jr. Unión</text>
+              <text transform="translate(4600 3510) rotate(74)">Jr. Angaiza</text>
+              <text transform="translate(5355 3510) rotate(65)">Jr. Raymondi</text>
+              <text transform="translate(4060 4450) rotate(77)">Jr. Arica</text>
+              <text transform="translate(4680 4690) rotate(-5)">Jr. Venecia</text>
+              <text transform="translate(5380 4800) rotate(38)">Jr. Atahualpa</text>
+              <text transform="translate(5040 5170) rotate(-18)">Jr. Leoncio Prado</text>
+            </g>
           </g>
           <use href="#course-path" class="track-border"/>
           <use href="#course-path" class="track-line"/>
+          <!-- Tramo que el GPX recorre en sentido inverso entre los km 4,37 y 4,51. -->
+          <path class="course-return" vector-effect="non-scaling-stroke" d="M4306.2 4567.4 4306.2 4578.4 4305.1 4643.1 4304 4707.8"/>
           <g class="course-arrows" aria-hidden="true"></g>
         </g>
       </svg>
       <span class="course-notice">Ruta preliminar</span>
-      <span class="course-north" aria-label="Norte">
+      <span class="course-north" role="img" aria-label="Norte hacia arriba">
         N
         <svg viewBox="0 0 20 24" aria-hidden="true"><path fill="currentColor" d="M10 0 0 24l10-6Z"/><path fill="#779dbe" d="M10 0v18l10 6Z"/></svg>
       </span>
       <div class="course-points" role="group" aria-label="Puntos del recorrido"></div>
+      <div class="map-tools" hidden>
+        <button class="map-theme" type="button" aria-label="Ver mapa claro" title="Ver mapa claro">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
+          <span><span>Mapa </span><b>claro</b></span>
+        </button>
+        <button class="map-fit" type="button" aria-label="Ver recorrido completo" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+          Ver ruta completa
+        </button>
+        <div class="map-zoom" role="group" aria-label="Zoom del mapa">
+          <button type="button" aria-label="Acercar mapa" title="Acercar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+          <button type="button" aria-label="Alejar mapa" title="Alejar" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        </div>
+      </div>
       <a class="course-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
     </div>
     <figcaption class="course-details">

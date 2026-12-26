@@ -80,7 +80,21 @@
   border-radius: 18px;
   background: #091c31;
 }
-.course-stage { position: relative; isolation: isolate; }
+.course-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #0b2238;
+  --map-ink: #bfd3e3;
+  --map-halo: #0a2034;
+  --map-water: #72ccef;
+}
+.course-stage.is-light {
+  --map-ink: #38546c;
+  --map-halo: #fafeff;
+  --map-water: #006883;
+  background: #e4f3ee;
+}
 .course-track {
   display: block;
   width: 100%;
@@ -91,15 +105,22 @@
   pointer-events: none;
 }
 .course-labels {
-  fill: #b1ccdf;
-  stroke: #081c30;
-  stroke-width: 12;
+  fill: var(--map-ink);
+  stroke: var(--map-halo);
+  stroke-width: .27em;
   paint-order: stroke;
-  font-size: 41px;
+  font-size: var(--map-text-size, 58px);
   font-weight: bold;
 }
-.course-labels text { transform: rotate(90deg); }
+.map-city { font-size: 1.25em; letter-spacing: .15em; font-weight: 900; }
+.map-water { fill: var(--map-water); font-style: italic; }
+.map-streets, .map-context { font-weight: 500; }
+.map-streets { display: none; }
+.course-stage:is([data-zoom="2"], [data-zoom="3"]) .map-streets { display: block; }
+.course-stage:not([data-zoom="0"]) .course-notice { display: none; }
 .course-arrows { fill: white; stroke: #041329; stroke-width: 5; }
+.course-return { stroke: #3bdcff; stroke-width: 6px; opacity: 0; transition: opacity .2s; }
+.course-stage.show-return .course-return { opacity: 1; }
 .course-notice, .course-north { z-index: 1; pointer-events: none; }
 .course-credit {
   position: absolute;
@@ -122,11 +143,52 @@
   font-size: .74rem;
   text-shadow: 0 1px 4px black;
 }
-.course-north svg { width: 18px; transform: rotate(-90deg); }
+.course-north svg { width: 18px; }
+.is-light .course-north { color: #071c33; text-shadow: 0 1px 4px white; }
 .course-points {
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at center, transparent 56%, #040f1d70);
+}
+.is-light .course-points { background: none; }
+.course-stage:not([data-zoom="0"]) .course-points { touch-action: pinch-zoom; cursor: grab; user-select: none; }
+.course-stage:not([data-zoom="0"]) .course-points:active { cursor: grabbing; }
+.map-tools button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  background: #07192ded;
+  color: #fff;
+  cursor: pointer;
+  border: 0;
+  transition: background-color .2s, color .2s;
+}
+.map-tools button[hidden] { display: none; }
+.map-tools svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.map-tools .map-theme, .map-tools .map-fit, .map-zoom {
+  position: absolute;
+  border: 1px solid #739ec077;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px #03132155;
+}
+.map-tools .map-theme, .map-tools .map-fit {
+  left: 2%;
+  gap: 8px;
+  padding-inline: 13px;
+  font-size: .77rem;
+  font-weight: 700;
+}
+.map-tools .map-theme { bottom: 3%; }
+.map-tools .map-fit { top: 3%; }
+.map-zoom { bottom: 28px; right: 2%; overflow: hidden; }
+.map-zoom button + button { border-top: 1px solid #739ec055; }
+.map-zoom button:disabled { cursor: default; color: #7b96ad; }
+.map-tools button:focus-visible { border-radius: 6px; outline-offset: -4px; }
+@media (hover: hover) {
+  .map-tools button:enabled:hover { color: var(--lime); background: #0e3558; }
 }
 .course-notice {
   position: absolute;
@@ -182,9 +244,9 @@
 .course-marker:is(.is-start, .is-finish) {
   width: auto;
   min-width: 66px;
-  transform: translate(0, 11px);
+  transform: translate(0, calc(-100% - 12px));
 }
-.course-marker.is-start { transform: translate(-100%, 11px); }
+.course-marker.is-start { transform: translate(-100%, calc(-100% - 12px)); }
 .course-marker:is(.is-start, .is-finish) span {
   width: 100%;
   height: 32px;
@@ -201,7 +263,7 @@
 .course-marker.is-start::after {
   content: "";
   position: absolute;
-  top: -11px;
+  top: calc(100% + 12px);
   right: 0;
   transform: translate(50%, -50%);
   width: 19px;
@@ -275,7 +337,7 @@
 }
 
 @media (min-width: 661px) and (max-width: 1100px) {
-  .course-labels { font-size: 52px; }
+  .course-notice { top: 0; left: 0; border-radius: 0 0 8px 0; font-size: .55rem; padding: 6px 7px; }
 }
 @media (max-width: 900px) {
   .course {
@@ -296,17 +358,15 @@
   .course-heading .kicker { margin-bottom: 10px; }
   .course-heading h2 { margin-bottom: 16px; }
   .course-map { border-radius: 13px; }
-  .course-notice { top: auto; bottom: 2%; padding: 5px 7px; font-size: .56rem; }
-  .course-north svg { transform: none; }
-  .course-labels { font-size: 72px; stroke-width: 18; }
-  .course-labels text { transform: none; }
-  .course-labels g:last-child { display: none; }
+  .course-notice { top: 2%; padding: 4px 7px; font-size: .54rem; }
+  .course-stage[data-zoom="0"] .map-context { display: none; }
+  .map-tools .map-theme, .map-tools .map-fit { gap: 4px; padding: 0 8px; font-size: .69rem; }
+  .map-tools .map-theme { bottom: 2%; }
+  .map-theme span span { display: none; }
+  .map-theme b { text-transform: capitalize; }
   .course-marker { --diameter: 27px; }
   .course-marker span { font-size: .8rem; }
-  .course-marker:is(.is-start, .is-finish) { transform: translate(0, calc(-100% - 12px)); }
-  .course-marker.is-start { transform: translate(-100%, calc(-100% - 12px)); }
   .course-marker:is(.is-start, .is-finish) span { height: 30px; padding-inline: 7px; font-size: .62rem; }
-  .course-marker.is-start::after { top: calc(100% + 12px); }
   .stop-km:not(:empty) { display: block; border: 0; margin: 0 0 4px; font-size: .75rem; }
   .track-border { stroke-width: 7px; }
   .track-line { stroke-width: 3.5px; }
