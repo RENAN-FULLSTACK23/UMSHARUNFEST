@@ -279,31 +279,15 @@ h1 { font-size: clamp(4.5rem, min(8.3vw, 13.5vh), 8.2rem); margin: 24px 0 10px; 
 
 /* Información de la carrera */
 .section { padding-block: 120px; }
-.intro, .awards { display: grid; grid-template-columns: 1fr 1fr; gap: 12%; }
+.awards { display: grid; grid-template-columns: 1fr 1fr; gap: 12%; }
 h2 { font-size: clamp(2.8rem, 5.5vw, 5.7rem); margin: 24px 0; }
-.intro h2, .split h2, .awards h2 { font-size: clamp(2.125rem, 4.55vw, 4.5rem); line-height: .98; }
-.intro-copy { max-width: 480px; align-self: end; }
-.intro-copy p:first-child { font-size: 23px; font-weight: 700; color: white; }
-.intro-copy p, .split-copy > p:not(.kicker), .section-heading > p, .awards > div > p:not(.kicker) {
+.split h2, .awards h2 { font-size: clamp(2.125rem, 4.55vw, 4.5rem); line-height: .98; }
+.split-copy > p:not(.kicker), .section-heading > p, .awards > div > p:not(.kicker) {
   color: var(--muted);
   line-height: 1.7;
 }
 .text-link { display: inline-block; font-weight: 800; font-size: 11px; letter-spacing: 1px; margin-top: 20px; border-bottom: 1px solid var(--sky); padding-bottom: 10px; }
 .text-link span { color: var(--lime); margin-left: 25px; }
-.facts {
-  background:
-    repeating-linear-gradient(115deg, transparent 0 7px, #00469c0d 7px 8px),
-    var(--lime);
-  color: #04152a;
-}
-.facts-grid { display: grid; grid-template-columns: 1fr 1fr 1.5fr; }
-.facts-grid > div { padding: 32px 35px; border-left: 1px solid #04152a40; }
-.facts-grid > div:last-child { border-right: 1px solid #04152a40; }
-.facts-grid span, .prices span { display: block; font-size: 10px; letter-spacing: 1.5px; font-weight: 800; margin-bottom: 18px; }
-.facts-grid strong { font-size: clamp(25px, 3vw, 40px); line-height: .9; letter-spacing: -1px; }
-.facts-grid strong small { font-size: 12px; letter-spacing: 1px; }
-.facts-grid .fact-place { font-size: 20px; line-height: 1.15; }
-.fact-place small { display: block; margin-top: 8px; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10%; align-items: center; }
 .photo-panel { position: relative; overflow: hidden; border-radius: 16px; background: white; }
 .photo-panel img { width: 100%; height: auto; }
@@ -313,7 +297,7 @@ h2 { font-size: clamp(2.8rem, 5.5vw, 5.7rem); margin: 24px 0; }
 .categories { display: flex; gap: 8px; flex-wrap: wrap; margin: 30px 0; }
 .categories span { border: 1px solid #0094ef73; background: #00469c29; padding: 12px; font-size: 10px; font-weight: bold; letter-spacing: 1px; border-radius: 6px; }
 .prices { display: flex; gap: 55px; margin: 35px 0; }
-.prices span { color: var(--muted); margin-bottom: 8px; }
+.prices span { display: block; font-size: 10px; letter-spacing: 1.5px; font-weight: 800; color: var(--muted); margin-bottom: 8px; }
 .prices strong { font-size: 36px; letter-spacing: -2px; }
 .split-copy .note { font-size: 12px; max-width: 390px; margin-top: 22px; }
 
@@ -480,7 +464,6 @@ footer { padding: 60px 0 25px; background: #030c18; }
 
 @media (max-width: 1023px) {
   .section { padding-block: 90px; }
-  .facts-grid > div { padding-inline: 20px; }
   .photo-panel { padding-bottom: 24px; }
   .photo-label { font-size: 9px; padding: 9px 10px; }
 }
@@ -578,15 +561,10 @@ footer { padding: 60px 0 25px; background: #030c18; }
   .hero-date > span:first-child { font-size: 20px; }
   .hero-dots button { width: 20px; }
   .section { padding-block: 75px; }
-  .intro, .awards, .split { grid-template-columns: 1fr; gap: 30px; }
-  .intro h2, .split h2, .awards h2 { font-size: clamp(2rem, 10vw, 3.6rem); }
-  .intro h2, .awards h2 { margin-bottom: 0; }
+  .awards, .split { grid-template-columns: 1fr; gap: 30px; }
+  .split h2, .awards h2 { font-size: clamp(2rem, 10vw, 3.6rem); }
+  .awards h2 { margin-bottom: 0; }
   .awards h2 + p { margin-top: 20px; }
-  .intro-copy p:first-child { font-size: 20px; }
-  .facts-grid { grid-template-columns: 1fr 1fr; }
-  .facts-grid > div { padding: 25px 15px; }
-  .facts-grid > div:nth-child(2) { border-right: 1px solid #04152a40; }
-  .facts-grid > div:last-child { grid-column: 1/-1; border-top: 1px solid #04152a40; }
   .photo-panel { max-width: 480px; margin: auto; }
   .split-copy h2, .section-heading h2 { margin-bottom: 20px; }
   .benefit-grid { grid-template-columns: 1fr 1fr; }

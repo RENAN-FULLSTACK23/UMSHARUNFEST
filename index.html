@@ -14,9 +14,11 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="UMSHA RUN FEST con el mono y el árbol de carnaval">
-  <link rel="stylesheet" href="css/styles.css?v=11">
+  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/recorrido.css?v=1">
   <link rel="stylesheet" href="css/photo-editor.css?v=4">
   <script src="js/main.js?v=11" defer></script>
+  <script src="js/recorrido.js?v=1" defer></script>
   <script src="js/visitors.js?v=2" defer></script>
   <script src="js/admin-access.js?v=2" defer></script>
 </head>
@@ -36,7 +38,7 @@
   </div>
   <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú"><span></span><span></span></button>
   <nav id="menu" class="nav" aria-label="Navegación principal">
-    <a href="#evento">Evento</a>
+    <a href="#evento">Recorrido</a>
     <a href="#informacion">Información</a>
     <a href="#beneficios">Beneficios</a>
     <a href="#galeria">Galería</a>
@@ -71,8 +73,103 @@
   </div></div></div>
   <div class="hero-bottom wrap"><div class="hero-date"><span>24 ENE</span><span>DOMINGO<br>2027</span></div><div class="hero-dots" role="group" aria-label="Diapositivas del carrusel"></div><span class="hero-scroll">DESLIZA PARA DESCUBRIR <b>↓</b></span></div>
 </section>
-<section id="evento" class="intro section wrap"><div><p class="kicker">01 / NUESTRA ESENCIA</p><h2>UNA CARRERA.<br><em>UNA TRADICIÓN.</em></h2></div><div class="intro-copy"><p>Hay historias que se celebran en las calles. Y otras que se corren juntos.</p><p>UMSHA RUN FEST une la energía del running con la alegría del carnaval riojano. Seis kilómetros para celebrar nuestra tierra y todo lo que nos une.</p><a class="text-link" href="#informacion">DESCUBRE EL EVENTO <span>↗</span></a></div></section>
-<section id="informacion" class="facts"><div class="wrap facts-grid"><div><span>01 / FECHA</span><strong>24 ENE<br><small>DOMINGO 2027</small></strong></div><div><span>02 / DISTANCIA</span><strong>6 <small>KILÓMETROS</small></strong></div><div><span>03 / LUGAR</span><strong class="fact-place">BALNEARIO SAN JUAN<br>DE URIFICO <small>RIOJA, PERÚ</small></strong></div></div></section>
+<section id="evento" class="course wrap" aria-labelledby="course-title">
+  <div class="course-heading">
+    <p class="kicker">01 / LA CARRERA</p>
+    <h2 id="course-title">RUTA <em>6K</em></h2>
+  </div>
+  <figure class="course-map" aria-label="Mapa interactivo del recorrido">
+    <div class="course-stage">
+      <svg class="course-track" viewBox="2600 4010 2960 1680" role="img" aria-label="Circuito de Rioja con salida y llegada en el Balneario San Juan de Urifico">
+        <defs>
+          <!-- Los 112 puntos del GPX de la carrera, en la misma cuadrícula métrica que mapa.svg. -->
+          <path id="course-path" vector-effect="non-scaling-stroke" pathLength="1"
+            d="M4129.1,3293.4 4187.2,3279 4245.3,3264.6 4329.5,3240.3 4394.2,3224.8 4459,3209.3 4506.6,3193.8 4561.9,3178.4
+              4574.7,3226.5 4587.4,3274.6 4637.8,3263 4688.1,3251.3 4695.9,3248 4705.9,3243.6 4726.9,3269 4771.2,3287.8
+              4806.6,3307.7 4813.2,3295.6 4832.1,3283.4 4842,3283.4 4844.2,3245.8 4909.5,3243.6 4966,3230.3 5011.9,3307.2
+              5057.9,3384.1 5087.4,3471.1 5116.9,3558 5146.4,3645 5150.3,3700.9 5154.2,3756.7 5143.9,3827.5 5133.5,3898.3
+              5123.2,3969.1 5142.6,4036.5 5161.9,4104 5176.3,4169.2 5193.3,4240.4 5210.3,4311.5 5227.3,4382.7 5221.7,4398.2
+              5211.8,4415.9 5157.5,4429.1 5176.9,4475.6 5196.3,4522 5236.1,4608.8 5276,4695.7 5276,4704.5 5270.4,4712.2
+              5216.2,4739.3 5161.9,4766.4 5148.7,4781.9 5076.7,4735.5 5021.4,4695.1 4966,4654.7 4963.8,4675.7 4935,4719.4
+              4906.2,4763.1 4919.5,4770.9 4920.6,4781.9 4926.1,4790.8 4927.3,4801.8 4945,4849.4 4954.9,4901.3 4869.7,4926.8
+              4808.3,4934.5 4746.8,4942.3 4655.5,4951.7 4564.2,4961.1 4561.9,4947.8 4561.9,4875.4 4561.9,4802.9 4475,4804
+              4388.1,4805.1 4358.3,4818.4 4305.1,4843.8 4295.2,4851.6 4304,4763.1 4304,4707.3 4304,4651.4 4306.2,4567.4
+              4306.2,4578.4 4305.1,4643.1 4304,4707.8 4304,4651.4 4306.2,4554.1 4306.2,4499.4 4306.2,4444.6 4304,4400.4
+              4291.8,4348.4 4279.7,4296.4 4259.2,4243.3 4238.7,4190.3 4214.3,4115.1 4195.5,4047.6 4190,4018.8 4165.6,3956.9
+              4131.3,3887.2 4125.8,3868.4 4071.5,3860.7 4047.2,3847.4 4031.7,3826.4 4030.6,3806.5 4041.7,3754.5 4061.6,3697
+              4081.5,3639.5 4151.2,3640.6 4167.9,3593.1 4160.1,3500.2 4151.2,3449.3 4142.4,3398.4 4135.8,3347.6 4129.1,3296.7"/>
+        </defs>
+        <g class="course-terrain" transform="translate(0 9500) rotate(-90)">
+          <image href="ImagenesApoyo/Recorrido/mapa.svg" x="3300" y="2450" width="2700" height="3200"/>
+          <g class="course-labels" text-anchor="middle">
+            <g transform="translate(4674 4162)"><text y="76">Plaza de Armas</text></g>
+            <g transform="translate(4990 3526)"><text y="140">Estadio de Rioja</text></g>
+          </g>
+          <use href="#course-path" class="track-border"/>
+          <use href="#course-path" class="track-line"/>
+          <g class="course-arrows" aria-hidden="true"></g>
+        </g>
+      </svg>
+      <span class="course-notice">Ruta preliminar</span>
+      <span class="course-north" aria-label="Norte">
+        N
+        <svg viewBox="0 0 20 24" aria-hidden="true"><path fill="currentColor" d="M10 0 0 24l10-6Z"/><path fill="#779dbe" d="M10 0v18l10 6Z"/></svg>
+      </span>
+      <div class="course-points" role="group" aria-label="Puntos del recorrido"></div>
+      <a class="course-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
+    </div>
+    <figcaption class="course-details">
+      <div id="course-stop" class="course-stop" aria-live="polite" aria-atomic="true">
+        <img class="stop-photo" alt="" hidden>
+        <div>
+          <span class="stop-km"></span>
+          <strong class="stop-title">Salida y llegada</strong>
+          <p class="stop-description">Balneario San Juan de Urifico.</p>
+        </div>
+      </div>
+      <div class="course-controls" hidden>
+        <button type="button" aria-label="Punto anterior">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        </button>
+        <button type="button" aria-label="Punto siguiente">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </figcaption>
+  </figure>
+  <dl id="informacion" class="course-facts" aria-label="Información de la carrera">
+    <div>
+      <dt>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="4" y="6" width="24" height="22" rx="4"/>
+          <path d="M10 3v6M22 3v6M4 13h24m-17 7 3 3 7-6"/>
+        </svg>
+        01 / FECHA
+      </dt>
+      <dd><time datetime="2027-01-24">24 ENE <small>DOMINGO 2027</small></time></dd>
+    </div>
+    <div>
+      <dt>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="7" cy="24" r="3.5"/><circle cx="25" cy="8" r="3.5"/>
+          <path d="M11 24h12a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h12"/>
+        </svg>
+        02 / DISTANCIA
+      </dt>
+      <dd>6 <small>KILÓMETROS</small></dd>
+    </div>
+    <div>
+      <dt>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M27 14c0 7-11 15-11 15S5 21 5 14a11 11 0 1 1 22 0Z"/>
+          <circle cx="16" cy="14" r="4"/>
+        </svg>
+        03 / LUGAR
+      </dt>
+      <dd class="course-place">BALNEARIO SAN&nbsp;JUAN <span>DE URIFICO</span> <small>RIOJA, PERÚ</small></dd>
+    </div>
+  </dl>
+</section>
 <section id="inscripcion" class="section wrap split"><div class="photo-panel"><img src="ImagenesApoyo/others/DEFINITIVO_PAGE.jpg" alt="Medalla de Umsha Run Fest 2027" loading="lazy"><span class="photo-label">Medalla Oficial<b>↗</b></span></div><div class="split-copy"><p class="kicker">02 / SÚMATE A LA FIESTA</p><h2>TU PRÓXIMA<br><em>GRAN HISTORIA.</em></h2><p>Elige tu categoría y sé parte de una jornada que se vive corriendo y se celebra en comunidad.</p><div class="categories"><span>MUJERES LIBRE</span><span>VARONES LIBRE</span><span>INFANTIL Y JUVENIL LIBRE</span></div><div class="prices"><div><span>PREVENTA ADULTOS</span><strong>S/ 35</strong></div><div><span>INFANTIL Y JUVENIL</span><strong>S/ 25</strong></div></div><a class="button primary" href="inscripcion.html" aria-haspopup="dialog" aria-controls="registration-dialog">QUIERO INSCRIBIRME</a><p class="note">De 10 a 16 años con declaración jurada del responsable. Mujeres Libre y Varones Libre desde los 17 años con declaración jurada del participante. La inscripción requiere validación del pago.</p></div></section>
 <section id="beneficios" class="benefits section">
   <div class="wrap">
