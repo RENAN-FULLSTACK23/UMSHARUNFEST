@@ -398,7 +398,9 @@ body:has(#registration-dialog[open]) { overflow: hidden; }
 .gallery figure:hover img { transform: scale(1.04); }
 .gallery figcaption { position: absolute; inset: auto 0 0; padding: 45px 20px 20px; background: linear-gradient(transparent, #020b19eb); font-size: 10px; font-weight: bold; letter-spacing: 1.4px; }
 .video-section { margin-top: 60px; }
-.video-section h3 { font-size: 20px; }
+.video-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.video-heading h3 { margin: 0; font-size: clamp(15px, 4.7vw, 20px); }
+.video-heading video { width: clamp(78px, 24vw, 150px); min-width: 0; height: 60px; object-fit: contain; }
 .video-grid { display: flex; gap: 20px; flex-wrap: wrap; }
 .video-grid video { width: min(100%, 320px); max-height: 570px; background: #000; border: 1px solid var(--line); border-radius: 14px; }
 .final-cta {
@@ -577,6 +579,7 @@ footer { padding: 60px 0 25px; background: #030c18; }
   .gallery figure { height: 260px; }
   .gallery figure:first-child { grid-column: 1/-1; height: 300px; }
   .video-section { margin-top: 40px; }
+  .video-heading, .video-grid { justify-content: center; }
   .organizers h2 { font-size: clamp(1.85rem, 9vw, 3rem); overflow-wrap: anywhere; }
   .final-cta { padding: 90px 0; }
   .footer-grid { grid-template-columns: 1fr 1fr; }

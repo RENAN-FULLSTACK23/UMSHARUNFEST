@@ -144,7 +144,7 @@ document.addEventListener('keydown', e => {
 });
 compactHeader.addEventListener('change', closeMenu);
 
-function initHeaderAnimation(video) {
+function initRaceAnimation(video) {
   const space = video.parentElement;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const canvas = document.createElement('canvas');
@@ -195,7 +195,7 @@ function initHeaderAnimation(video) {
       if (!hasContent) return;
       if (++samples < 8) return;
     } catch {
-      // Dejar la cabecera sin video si no se puede verificar el canal alfa.
+      // Ocultar la animación si no se puede verificar el canal alfa.
     }
     failed = true;
     hideVideo();
@@ -212,4 +212,4 @@ function initHeaderAnimation(video) {
   updatePlayback();
 }
 
-initHeaderAnimation(document.querySelector('.header-animation video'));
+document.querySelectorAll('.header-animation video, .video-heading video').forEach(initRaceAnimation);
