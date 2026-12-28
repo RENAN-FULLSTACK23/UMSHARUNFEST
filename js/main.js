@@ -64,6 +64,43 @@ function loadSlides() {
 }
 loadSlides();
 mobile.addEventListener('change', loadSlides);
+
+const whatsapp = document.querySelector('.hero .actions .secondary');
+let whatsappTimer;
+let atHome = window.scrollY <= 1;
+
+function collapseWhatsapp() {
+  clearTimeout(whatsappTimer);
+  whatsapp.classList.remove('is-expanded');
+}
+
+function expandWhatsapp() {
+  clearTimeout(whatsappTimer);
+  whatsapp.classList.add('is-expanded');
+  whatsappTimer = setTimeout(collapseWhatsapp, 3000);
+}
+
+function resetWhatsapp() {
+  collapseWhatsapp();
+  atHome = window.scrollY <= 1;
+  if (mobile.matches && atHome) whatsappTimer = setTimeout(expandWhatsapp, 2500);
+}
+
+window.addEventListener('pageshow', resetWhatsapp);
+mobile.addEventListener('change', resetWhatsapp);
+window.addEventListener('scroll', () => {
+  if (!mobile.matches) return;
+  const returned = window.scrollY <= 1;
+  if (!returned) collapseWhatsapp();
+  else if (!atHome) expandWhatsapp();
+  atHome = returned;
+}, { passive: true });
+
+whatsapp.addEventListener('click', event => {
+  if (!mobile.matches || whatsapp.classList.contains('is-expanded')) return;
+  event.preventDefault();
+  expandWhatsapp();
+});
 reduced.addEventListener('change', start);
 start();
 

@@ -17,6 +17,7 @@
 }
 .hero .actions .secondary:hover { background: #056333; }
 .hero .actions .secondary svg { width: 28px; }
+.whatsapp-query { display: none; }
 .photo-invite, #photo-editor button {
   font: inherit;
   color: inherit;
@@ -107,13 +108,67 @@
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
 @media (max-width: 767px) {
-  .hero .actions { gap: 9px; }
-  .hero .actions .secondary { width: 46px; height: 46px; }
-  .hero .actions .secondary svg { width: 25px; }
+  .hero .actions { grid-template-columns: 1fr; gap: 14px; align-self: center; }
+  .hero .actions .secondary {
+    grid-row: 1;
+    justify-self: start;
+    position: relative;
+    left: calc(50% - 50vw - 14px);
+    transform: none;
+    width: 58px;
+    height: 58px;
+    background: linear-gradient(145deg, #17c663, #057b42);
+    box-shadow: 0 3px 10px #00162466, 0 0 14px #35ff8599;
+  }
+  .hero .actions .secondary.is-expanded { left: 0; }
+  .hero .actions .secondary svg { width: 33px; }
+  .whatsapp-query {
+    position: absolute;
+    left: calc(100% + 12px);
+    display: block;
+    padding: 11px 14px;
+    border-radius: 16px 16px 16px 4px;
+    background: #f5fff9;
+    color: #073a29;
+    box-shadow: 0 3px 14px #00162444;
+    font-size: clamp(12px, 3.5vw, 15px);
+    letter-spacing: normal;
+    font-weight: 700;
+    white-space: nowrap;
+    transform-origin: left center;
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(.7);
+  }
+  .is-expanded .whatsapp-query {
+    visibility: visible;
+    opacity: 1;
+    transform: scale(1);
+  }
+  .whatsapp-query::after {
+    content: "";
+    position: absolute;
+    left: -6px;
+    bottom: 6px;
+    border: 7px solid transparent;
+    border-left: 0;
+    border-right-color: #f5fff9;
+  }
   .photo-invite { padding: 8px 11px; gap: 11px; }
   .photo-invite span:nth-child(2) { font-size: clamp(12px, 3.5vw, 15px); }
   .photo-invite small { font-size: clamp(10px, 2.9vw, 12px); }
   .invite-prints { width: 51px; transform: scale(.86); transform-origin: left center; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .hero .actions .secondary {
+    transition: left .32s ease;
+    animation: whatsapp-glow 1.8s ease-in-out infinite alternate;
+  }
+  .whatsapp-query { transition: opacity .22s, transform .25s, visibility .25s; }
+}
+@keyframes whatsapp-glow {
+  from { box-shadow: 0 3px 10px #00162466, 0 0 8px #35ff8566; }
+  to { box-shadow: 0 3px 10px #00162466, 0 0 22px 5px #35ff85b3; }
 }
 @media (max-width: 375px) {
   .photo-invite svg { display: none; }
