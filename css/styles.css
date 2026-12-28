@@ -514,6 +514,14 @@ body:has(#registration-dialog[open]) { overflow: hidden; }
 .gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
 .gallery figure:hover img { transform: scale(1.04); }
 .gallery figcaption { position: absolute; inset: auto 0 0; padding: 45px 20px 20px; background: linear-gradient(transparent, #020b19eb); font-size: 10px; font-weight: bold; letter-spacing: 1.4px; }
+.gallery-grid figure:nth-child(2) img { object-position: 50% 80%; }
+.gallery-grid figure:first-child figcaption,
+.gallery-grid figure:last-child figcaption {
+  inset: 0 0 auto;
+  padding-block: 20px 45px;
+  background: linear-gradient(#020b19eb, transparent);
+}
+.gallery-grid figure:last-child figcaption { text-align: right; }
 .video-section { margin-top: 60px; }
 .video-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .video-heading h3 { margin: 0; font-size: clamp(15px, 4.7vw, 20px); }
@@ -697,6 +705,7 @@ footer { padding: 60px 0 25px; background: #030c18; }
   .benefit-icon { margin: 20px 0 15px; }
   .section-heading { display: block; }
   .gallery-grid { grid-template-columns: 1fr 1fr; }
+  .gallery-grid figcaption { padding-inline: 12px; letter-spacing: .8px; }
   .gallery figure { height: 260px; }
   .gallery figure:first-child { grid-column: 1/-1; height: 300px; }
   .video-section { margin-top: 40px; }
