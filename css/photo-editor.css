@@ -1,11 +1,22 @@
 /* Acceso al editor en la portada */
 .hero .actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: min(100%, 400px);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: min(100%, 464px);
   gap: 12px;
 }
-.actions .button { padding-inline: 10px; }
+.hero .actions .secondary {
+  width: 52px;
+  height: 52px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: #087d42;
+  border-color: #67ff9c;
+}
+.hero .actions .secondary:hover { background: #056333; }
+.hero .actions .secondary svg { width: 28px; }
 .photo-invite, #photo-editor button {
   font: inherit;
   color: inherit;
@@ -14,7 +25,6 @@
   cursor: pointer;
 }
 .photo-invite {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 17px;
@@ -97,16 +107,16 @@
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
 @media (max-width: 767px) {
-  .hero.right .actions { margin-left: auto; }
   .hero .actions { gap: 9px; }
-  .actions .button { font-size: clamp(11px, 3.45vw, 15px); gap: 6px; min-height: 48px; padding-inline: 4px; }
-  .actions .secondary svg { width: 16px; }
+  .hero .actions .secondary { width: 46px; height: 46px; }
+  .hero .actions .secondary svg { width: 25px; }
   .photo-invite { padding: 8px 11px; gap: 11px; }
   .photo-invite span:nth-child(2) { font-size: clamp(12px, 3.5vw, 15px); }
   .photo-invite small { font-size: clamp(10px, 2.9vw, 12px); }
   .invite-prints { width: 51px; transform: scale(.86); transform-origin: left center; }
 }
 @media (max-width: 375px) {
+  .photo-invite svg { display: none; }
   .hero-copy, .hero.right .hero-copy { width: 100%; transform: none; }
   .hero-dots { gap: 4px; }
   .hero-dots button { width: 16px; }
