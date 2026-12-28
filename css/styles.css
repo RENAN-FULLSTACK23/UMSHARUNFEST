@@ -241,7 +241,62 @@ body:has(.admin-login[open]) { overflow: hidden; }
 .kicker::before { margin-right: 10px; vertical-align: middle; height: 10px; width: 22px; }
 h1 { font-size: clamp(4.5rem, min(8.3vw, 13.5vh), 8.2rem); margin: 24px 0 10px; text-shadow: 0 4px 18px #0004; }
 .hero-year { font-weight: 900; letter-spacing: -.04em; font-size: clamp(2rem, min(4vw, 7vh), 4.2rem); }
-.hero-year i { font-style: normal; color: var(--sky); }
+.hero-year i { font-style: normal; color: #fff; margin-inline: .06em; }
+
+/* Relieve del título y reflejo diagonal sobre la cara de las letras. */
+.hero h1 { margin-top: 0; }
+.hero h1 span, .hero h1 em, .hero-year {
+  display: inline-block;
+  --face: linear-gradient(#fff 18%, #edf6ff 49%, #c2d6e9 52%, #fff 82%);
+  --edge: #8ca9c2;
+  --depth: #435f7a;
+  text-shadow: none;
+  filter: drop-shadow(0 .014em 0 var(--edge))
+          drop-shadow(0 .022em 0 var(--depth))
+          drop-shadow(0 .045em .04em #031329b3);
+}
+.hero h1 em {
+  --face: linear-gradient(#91ff73 4%, #21ff24 30%, var(--lime) 49%, #00ce29 52%, #2aff32 85%);
+  --edge: #00a52a;
+  --depth: #00672a;
+}
+.hero .actions .primary {
+  isolation: isolate;
+  overflow: hidden;
+  box-shadow: inset 0 2px 1px #ffffff85, 0 4px 0 #008623, 0 9px 18px #0005;
+}
+.hero .actions .primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero .actions .primary::after { display: none; }
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .hero h1 span, .hero h1 em, .hero-year {
+    background: var(--face);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .hero h1 span, .hero h1 em, .hero-year, .hero .actions .primary::before {
+    background-image: linear-gradient(112deg, transparent 42%, #d9ffff66 48%, white 50%, #fff9 51%, transparent 58%), var(--face, none);
+    background-size: 300% 100%, 100% 100%;
+    background-repeat: no-repeat;
+    animation: hero-sweep 5s ease-in-out infinite both;
+  }
+  .hero h1 em { animation-delay: .12s; }
+  .hero-year { animation-delay: .24s; }
+  .hero .actions .primary::before { animation-delay: .7s; }
+}
+@keyframes hero-sweep {
+  0% { background-position: 100% 0, 0 0; }
+  32%, 100% { background-position: 0 0, 0 0; }
+}
 .hero-tagline { font-size: clamp(1.35rem, 2vw, 2rem); font-weight: 700; margin: 22px 0 8px; }
 .hero-description { color: #d8e7f4; font-size: 16px; }
 .actions { margin-top: 30px; text-shadow: none; }
@@ -270,7 +325,7 @@ h1 { font-size: clamp(4.5rem, min(8.3vw, 13.5vh), 8.2rem); margin: 24px 0 10px; 
 .hero-date { display: flex; align-items: center; gap: 12px; }
 .hero-date > span:first-child { font-weight: 900; font-size: 25px; }
 .hero-date > span:last-child { font-size: 9px; line-height: 1.4; letter-spacing: 1px; color: #dae9fa; }
-.hero-dots { display: flex; gap: 7px; }
+.hero-dots { display: flex; gap: 7px; min-width: 0; }
 .hero-dots button { width: 25px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .hero-dots button::after { content: ""; display: block; width: 100%; height: 3px; background: #fff8; border-radius: 2px; }
 .hero-dots button[aria-current=true]::after { background: var(--lime); }
@@ -465,6 +520,8 @@ footer { padding: 60px 0 25px; background: #030c18; }
 }
 
 @media (max-width: 1023px) {
+  .hero-bottom { gap: 14px; }
+  .hero-bottom .hero-dots { gap: 4px; }
   .section { padding-block: 90px; }
   .photo-panel { padding-bottom: 24px; }
   .photo-label { font-size: 9px; padding: 9px 10px; }
@@ -547,14 +604,23 @@ footer { padding: 60px 0 25px; background: #030c18; }
     background-position: right;
     opacity: .24;
   }
-  .hero-content { align-items: flex-end; padding-block: 126px 92px; }
-  .eyebrow { text-shadow: 0 1px 4px #0009; }
-  .hero-copy { width: 90%; }
-  .hero.right .hero-copy { transform: translateX(11.11%); text-align: right; }
-  .hero.right .eyebrow { justify-content: flex-end; }
-  .hero h1 { font-size: clamp(3.35rem, 15vw, 6rem); margin: 18px 0 8px; }
-  .hero-year { font-size: 2.3rem; }
-  .hero-tagline { margin: 18px 0 6px; }
+  .hero-content { align-items: stretch; padding-block: 88px 92px; }
+  .hero-copy, .hero.right .hero-copy {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    transform: none;
+  }
+  .hero-title {
+    align-self: flex-start;
+    padding: 12px 14px;
+    margin-left: -6px;
+    background: linear-gradient(155deg, #071c3559, #031327b8);
+    border-radius: 6px;
+  }
+  .hero h1 { font-size: clamp(2rem, 9.4vw, 3.25rem); margin: 0 0 8px; }
+  .hero-year { font-size: clamp(1.25rem, 5.8vw, 2rem); line-height: 1.15; }
+  .hero-tagline { margin: auto 0 6px; padding-top: 18px; }
   .hero-description { font-size: 14px; }
   .actions { margin-top: 24px; }
   .button { min-height: 52px; }
