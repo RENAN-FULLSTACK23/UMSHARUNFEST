@@ -1,4 +1,5 @@
-﻿const slideNumbers = [1, 2, 3, 4, 5, 6];
+﻿const desktopSlideCount = 11;
+const mobileSlideCount = 11;
 const hero = document.querySelector('.hero');
 const slides = [...document.querySelectorAll('.hero-image')];
 const dots = document.querySelector('.hero-dots');
@@ -8,7 +9,7 @@ const photoEditor = document.querySelector('#photo-editor');
 const registrationDialog = document.getElementById('registration-dialog');
 const invite = document.querySelector('#open-editor');
 let index = 0, transitions = 0, active = 0, timer;
-const available = Array(slideNumbers.length).fill(null);
+let available;
 function showSlide(next) {
   if (next === index || !available[next]) return;
   transitions++;
@@ -31,9 +32,12 @@ function start() {
 // Reservar ancho de banda para el editor y cargar un solo juego de imágenes.
 function loadSlides() {
   const useMobile = mobile.matches;
-  available.fill(null);
+  const total = useMobile ? mobileSlideCount : desktopSlideCount;
+  if (index >= total) index = 0;
+  available = Array(total).fill(null);
   dots.replaceChildren();
-  slideNumbers.forEach((n, i) => {
+  for (let i = 0; i < total; i++) {
+    const n = i + 1;
     const button = document.createElement('button');
     button.type = 'button';
     button.hidden = true;
@@ -56,7 +60,7 @@ function loadSlides() {
       image.src = desktop;
     };
     image.src = useMobile ? `ImagenesApoyo/CarruselMovil/hero-movil-${n}.jpg` : desktop;
-  });
+  }
 }
 loadSlides();
 mobile.addEventListener('change', loadSlides);
