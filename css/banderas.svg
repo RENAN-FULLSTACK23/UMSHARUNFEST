@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 0 236 140">
+  <defs>
+    <linearGradient id="pole">
+      <stop stop-color="#59728a"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#6d8ba7"/>
+    </linearGradient>
+    <linearGradient id="satin">
+      <stop stop-color="#03172c" stop-opacity=".35"/>
+      <stop offset=".25" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset=".6" stop-color="#03172c" stop-opacity=".38"/>
+      <stop offset=".9" stop-color="#fff" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#03172c" stop-opacity=".12"/>
+    </linearGradient>
+    <path id="row" d="M0 0 Q8 -5 15 -5 V7 Q8 7 0 12Z M30 -2 Q38 1 45 4 V16 Q38 13 30 10Z M60 8 Q68 9 75 6 V18 Q68 21 60 20Z"/>
+    <path id="cloth" d="M0 0 Q8 -5 15 -5 Q23 -5 30 -2 Q38 1 45 4 Q53 8 60 8 Q68 9 75 6 Q83 3 90 -3 V57 Q83 63 75 66 Q68 69 60 68 Q53 68 45 64 Q38 61 30 58 Q23 55 15 55 Q8 55 0 60Z"/>
+    <g id="flag">
+      <use href="#cloth" fill="currentColor"/>
+      <g fill="#f5fbff">
+        <use href="#row"/><use href="#row" y="24"/><use href="#row" y="48"/>
+        <g id="odd"><path d="M15 7 Q23 7 30 10 V22 Q23 19 15 19Z M45 16 Q53 20 60 20 V32 Q53 32 45 28Z M75 18 Q83 15 90 9 V21 Q83 27 75 30Z"/></g>
+        <use href="#odd" y="24"/>
+      </g>
+      <use href="#cloth" fill="url(#satin)"/>
+      <rect x="-3" y="-5" width="5" height="146" rx="2.5" fill="url(#pole)"/>
+    </g>
+  </defs>
+  <use href="#flag" color="#0094ef" transform="translate(76 9) scale(-1 1) rotate(29)"/>
+  <use href="#flag" color="#01f601" transform="translate(144 9) rotate(29)"/>
+</svg>

@@ -217,7 +217,7 @@ body:has(.admin-login[open]) { overflow: hidden; }
     linear-gradient(var(--direction), #030e1cf5, #04172bcc var(--shade-stop, 34%), #00469c16 80%, #02122325);
 }
 .hero.right .hero-shade { --direction: 270deg; --shade-stop: 48%; }
-.hero-shade::after, .benefits::before, .final-cta::before {
+.hero-shade::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
@@ -467,8 +467,27 @@ body:has(#registration-dialog[open]) { overflow: hidden; }
 /* Beneficios y premios */
 .benefits, .final-cta { position: relative; isolation: isolate; }
 .benefits { background: radial-gradient(ellipse at 100% 0, #00469c57, transparent 65%), #071828; }
-.benefits::before, .final-cta::before { z-index: -1; }
-.benefits::before { inset: 0 0 auto; transform: scaleX(-1); opacity: .23; }
+.benefits::before, .final-cta::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background: url("cuadros.svg") center / contain no-repeat;
+  width: min(68%, 900px);
+  aspect-ratio: 600 / 320;
+  opacity: .14;
+}
+.benefits::before { top: 0; right: 0; }
+.final-cta::before { bottom: 0; left: 0; transform: scaleX(-1); }
+.final-cta .wrap::before {
+  content: "";
+  display: block;
+  width: clamp(108px, 11vw, 168px);
+  aspect-ratio: 236 / 140;
+  background: url("banderas.svg") center / contain no-repeat;
+  margin: 0 auto 20px;
+  filter: drop-shadow(0 5px 6px #0005);
+}
 .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 30px; margin-bottom: 45px; }
 .section-heading > p { max-width: 320px; }
 .benefit-grid {
@@ -668,7 +687,8 @@ footer { padding: 60px 0 25px; background: #030c18; }
     background: linear-gradient(to bottom, #030e1cd9, #03142866 22%, transparent 48%),
                 linear-gradient(to top, #030c19, #031428a6 9svh, transparent 20svh);
   }
-  .hero-shade::after, .benefits::before, .final-cta::before {
+  .benefits::before, .final-cta::before { width: 100%; opacity: .17; }
+  .hero-shade::after {
     height: 240px;
     background-size: 185% 100%;
     background-position: right;
