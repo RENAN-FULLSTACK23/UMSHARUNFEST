@@ -121,10 +121,36 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     preview.hidden = true;
   }
 
-  function fileFormat(bytes) {
-    const startsWith = signature => signature.every((byte, i) => bytes[i] === byte);
-    return startsWith([255, 216, 255]) || startsWith([137, 80, 78, 71, 13, 10, 26, 10]) ||
-      (startsWith([82, 73, 70, 70]) && [87, 69, 66, 80].every((byte, i) => bytes[i + 8] === byte));
+  async function normalizeVoucher(file) {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    const canvas = document.createElement('canvas');
+    try {
+      image.src = url;
+      await image.decode();
+      const w = image.naturalWidth;
+      const h = image.naturalHeight;
+      if (!w || !h) throw new Error();
+      let scale = Math.min(1, 4096 / Math.max(w, h), Math.sqrt(10000000 / (w * h)));
+      for (const quality of [.94, .85, .78, .75]) {
+        canvas.width = Math.max(1, Math.floor(w * scale));
+        canvas.height = Math.max(1, Math.floor(h * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (blob?.size && blob.size <= maxBytes && blob.type === 'image/jpeg') {
+          return new File([blob], 'voucher.jpg', { type: blob.type });
+        }
+        scale *= .8;
+      }
+      throw new Error();
+    } finally {
+      URL.revokeObjectURL(url);
+      canvas.width = canvas.height = 0;
+    }
   }
 
   function draftUnavailable() {
@@ -141,8 +167,8 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     selectedVoucher = null;
     clearPreview();
     receiptStatus.textContent = '';
-    if (!file || !file.size || file.size > maxBytes) {
-      receiptError = file?.size > maxBytes ? 'El voucher supera el máximo de 5 MB.' : missing.receipt;
+    if (!file?.size) {
+      receiptError = missing.receipt;
       showError(receipt, receiptError);
       return;
     }
@@ -150,13 +176,9 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     showError(receipt, '');
     receiptStatus.textContent = 'Preparando vista previa…';
     try {
-      const buffer = await (restoring ? file.slice(0, 12) : file).arrayBuffer();
-      if (!fileFormat(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 12)))) throw new Error();
+      const voucher = restoring && file.type === 'image/jpeg' && file.size <= maxBytes
+        ? file : await normalizeVoucher(file);
       if (check !== fileCheck) return;
-      // Una copia de los bytes permite recuperar el voucher incluso si cambia el archivo original.
-      const type = ['image/jpg', 'image/pjpeg', 'image/jfif'].includes(file.type) ? 'image/jpeg' : file.type;
-      const voucher = restoring && type === file.type ? file :
-        new File([restoring ? file : buffer], file.name, { type, lastModified: file.lastModified });
       previewUrl = URL.createObjectURL(voucher);
       previewImage.src = previewUrl;
       await previewImage.decode();
@@ -182,7 +204,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
       if (check !== fileCheck) return;
       clearPreview();
       receiptStatus.textContent = '';
-      receiptError = 'Selecciona una imagen JPG, JPEG, PNG o WebP que se pueda abrir.';
+      receiptError = 'No se pudo procesar la imagen. Prueba con una captura de pantalla o una copia en JPG o PNG.';
       showError(receipt, receiptError);
     }
   }

@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/inscripcion.css?v=5">
   <link rel="stylesheet" href="css/declaration.css?v=2">
   <script src="js/registration-media.js?v=2" defer></script>
-  <script type="module" src="js/inscripcion.js?v=7"></script>
+  <script type="module" src="js/inscripcion.js?v=8"></script>
 </head>
 <body class="registration-page">
   <header class="registration-header wrap">
@@ -150,8 +150,8 @@
           </section>
           <div class="registration-field registration-wide registration-upload">
             <label for="receipt">Voucher de pago <span aria-hidden="true">*</span></label>
-            <input id="receipt" name="voucher" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required aria-describedby="receipt-hint receipt-error">
-            <small id="receipt-hint">JPG, JPEG, PNG o WebP · Hasta 5 MB</small>
+            <input id="receipt" name="voucher" type="file" accept="image/*" required aria-describedby="receipt-hint receipt-error">
+            <small id="receipt-hint">Elige una imagen compatible con tu navegador. Se ajustará automáticamente. Revisa que los datos sean legibles.</small>
             <p class="field-error" id="receipt-error" hidden></p>
             <figure class="registration-preview" id="receipt-preview" hidden>
               <img id="receipt-image" alt="Vista previa del comprobante seleccionado">
