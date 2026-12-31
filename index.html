@@ -14,10 +14,11 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="UMSHA RUN FEST con el mono y el árbol de carnaval">
-  <link rel="stylesheet" href="css/styles.css?v=19">
+  <link rel="stylesheet" href="css/styles.css?v=21">
   <link rel="stylesheet" href="css/recorrido.css?v=3">
   <link rel="stylesheet" href="css/photo-editor.css?v=7">
-  <script src="js/main.js?v=15" defer></script>
+  <script src="js/carousel.js?v=1" defer></script>
+  <script src="js/main.js?v=16" defer></script>
   <script src="js/recorrido.js?v=2" defer></script>
   <script src="js/visitors.js?v=2" defer></script>
   <script src="js/admin-access.js?v=2" defer></script>
@@ -63,7 +64,17 @@
   </div>
 </div></header>
 <main id="contenido">
-<section id="inicio" class="hero" aria-label="Umsha Run Fest 2027"><div class="hero-images" aria-hidden="true"><img class="hero-image active" src="ImagenesApoyo/CarruselPC/hero-1.jpg" alt=""><img class="hero-image" alt=""></div><div class="hero-shade"></div>
+<section id="inicio" class="hero" aria-label="Umsha Run Fest 2027">
+  <div class="hero-images" aria-hidden="true">
+    <div class="hero-image active">
+      <picture>
+        <source media="(max-width: 767px)" srcset="ImagenesApoyo/CarruselMovil/hero-movil-1.webp">
+        <img src="ImagenesApoyo/CarruselPC/hero-1.webp" fetchpriority="high" alt="">
+      </picture>
+    </div>
+    <div class="hero-image"></div>
+  </div>
+  <div class="hero-shade"></div>
 <div class="hero-content wrap"><div class="hero-copy">
   <div class="hero-sign">
     <div class="hero-title">
@@ -310,12 +321,9 @@
   </form>
 </dialog>
 
-<dialog id="registration-dialog" aria-labelledby="registration-dialog-title">
-  <header class="registration-dialog-bar">
-    <h2 id="registration-dialog-title">Formulario Web</h2>
-    <button type="button" id="close-registration" aria-label="Cerrar Formulario Web" autofocus>Cerrar <span aria-hidden="true">×</span></button>
-  </header>
-  <iframe id="registration-frame" title="Formulario Web de inscripción de competidores"></iframe>
+<dialog id="registration-dialog" aria-label="Inscripción al Umsha Run Fest 2027">
+  <button type="button" id="close-registration" aria-label="Cerrar inscripción" autofocus>×</button>
+  <iframe id="registration-frame" title="Formulario de inscripción de participantes"></iframe>
 </dialog>
 
 <dialog id="photo-editor" aria-labelledby="studio-title">

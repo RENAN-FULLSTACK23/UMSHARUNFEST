@@ -1,6 +1,4 @@
-﻿const desktopSlideCount = 11;
-const mobileSlideCount = 11;
-const hero = document.querySelector('.hero');
+﻿const hero = document.querySelector('.hero');
 const slides = [...document.querySelectorAll('.hero-image')];
 const dots = document.querySelector('.hero-dots');
 const mobile = matchMedia('(max-width: 767px)');
@@ -10,16 +8,19 @@ const registrationDialog = document.getElementById('registration-dialog');
 const invite = document.querySelector('#open-editor');
 let index = 0, transitions = 0, active = 0, timer;
 let available;
+function updateDots() {
+  [...dots.children].forEach(dot => dot.setAttribute('aria-current', String(Number(dot.dataset.index) === index)));
+}
 function showSlide(next) {
   if (next === index || !available[next]) return;
   transitions++;
   const incoming = 1 - active;
-  slides[incoming].src = available[next];
+  slides[incoming].replaceChildren(available[next]);
   slides[incoming].classList.add('active');
   slides[active].classList.remove('active');
   hero.classList.toggle('right', transitions % 2 === 1);
   active = incoming; index = next;
-  [...dots.children].forEach(dot => dot.setAttribute('aria-current', String(Number(dot.dataset.index) === index)));
+  updateDots();
 }
 function start() {
   clearInterval(timer);
@@ -29,37 +30,47 @@ function start() {
   }, 4000);
 }
 
-// Reservar ancho de banda para el editor y cargar un solo juego de imágenes.
-function loadSlides() {
+// Cargar en orden desde la foto visible para que las demás no compitan con la portada.
+async function loadSlides() {
+  clearInterval(timer);
   const useMobile = mobile.matches;
-  const total = useMobile ? mobileSlideCount : desktopSlideCount;
+  const total = carouselPhotos.count(useMobile);
   if (index >= total) index = 0;
-  available = Array(total).fill(null);
+  const first = index;
+  const images = Array(total).fill(null);
+  available = images;
   dots.replaceChildren();
   for (let i = 0; i < total; i++) {
     const n = i + 1;
     const button = document.createElement('button');
     button.type = 'button';
-    button.hidden = true;
+    button.disabled = true;
     button.dataset.index = i;
     button.setAttribute('aria-label', `Mostrar imagen ${n}`);
     button.setAttribute('aria-current', String(i === index));
     button.addEventListener('click', () => { showSlide(i); start(); });
     dots.append(button);
-    const desktop = `ImagenesApoyo/CarruselPC/hero-${n}.jpg`;
+  }
+  for (let offset = 0; offset < total; offset++) {
+    const i = (first + offset) % total;
     const image = new Image();
-    image.fetchPriority = i === index ? 'high' : 'low';
-    image.onload = () => {
-      if (!button.isConnected) return;
-      available[i] = image.src;
-      button.hidden = false;
-      if (index === i && slides[active].src !== image.src) slides[active].src = image.src;
-    };
-    if (useMobile) image.onerror = () => {
-      image.onerror = null;
-      image.src = desktop;
-    };
-    image.src = useMobile ? `ImagenesApoyo/CarruselMovil/hero-movil-${n}.jpg` : desktop;
+    image.alt = '';
+    image.fetchPriority = images[index] ? 'low' : 'high';
+    const loaded = await carouselPhotos.load(image, i + 1, useMobile);
+    if (available !== images) return; // La pantalla cambió de tamaño durante la carga.
+    const button = dots.children[i];
+    if (!loaded) {
+      button.hidden = true;
+      continue;
+    }
+    button.disabled = false;
+    if (!images[index]) {
+      index = i;
+      slides[active].replaceChildren(image);
+      updateDots();
+      start();
+    }
+    images[i] = image;
   }
 }
 loadSlides();
@@ -102,7 +113,6 @@ whatsapp.addEventListener('click', event => {
   expandWhatsapp();
 });
 reduced.addEventListener('change', start);
-start();
 
 // El editor y los recursos de los marcos se cargan en la primera apertura.
 function loadScript(src) {

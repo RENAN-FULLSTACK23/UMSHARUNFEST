@@ -1,5 +1,5 @@
 import { openRegistrationDraft } from './registration-draft.js';
-import { initDeclaration } from './declaration.js?v=2';
+import { initDeclaration } from './declaration.js?v=3';
 import { ageError, juniorCategory, namePattern, validPhone } from './registration-rules.js?v=2';
 
 (async () => {
@@ -13,6 +13,11 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   const unavailable = document.getElementById('junior-unavailable');
   const retry = document.getElementById('retry-junior');
   const fieldsets = [...form.querySelectorAll('fieldset')];
+  const steps = [...form.querySelectorAll('[data-step]')];
+  const progress = [...document.querySelectorAll('.registration-steps button')];
+  const content = document.getElementById('registration-content');
+  const success = document.getElementById('registration-success');
+  const totals = document.querySelectorAll('[data-total]');
   const requiredFields = [...form.querySelectorAll('[required]')];
   const draftFields = [...form.querySelectorAll('select, input:not([type="hidden"]):not([type="file"])')];
   const observedValues = new Map();
@@ -25,10 +30,111 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   let receiptError = '';
   let sending = false;
   let availabilityRequest;
+  let step = 0;
+  let declarationReady = false;
   const declaration = initDeclaration(form, (selected, ready) => {
+    declarationReady = ready;
+    updateTotal();
     if (sending) return;
     submit.disabled = selected && (!ready || !unavailable.hidden);
     submit.textContent = selected ? 'Enviar inscripción y declaración' : 'Inscribirme';
+  });
+
+  function updateTotal() {
+    const age = form.elements.edad.value;
+    const selected = form.elements.categoria.value;
+    const amount = selected && !ageError(age, selected) ? Number(form.elements.monto_centimos.value) / 100
+      : ageError(age, '') ? null : Number(age) < 17 ? 25 : 35;
+    for (const total of totals) total.textContent = amount ? 'S/ ' + amount.toFixed(2) : 'Desde S/ 25.00';
+  }
+
+  function showStep(next, focus = true) {
+    step = next;
+    steps.forEach((panel, i) => {
+      panel.hidden = i !== step;
+      progress[i].disabled = i > step + 1;
+      if (i === step) progress[i].setAttribute('aria-current', 'step');
+      else progress[i].removeAttribute('aria-current');
+      progress[i].classList.toggle('completed', i < step);
+    });
+    status.textContent = '';
+    if (step === 1 && form.elements.categoria.value) showError(form.elements.categoria, validate(form.elements.categoria));
+    content.scrollTop = form.parentElement.scrollTop = 0;
+    if (focus) steps[step].querySelector('h2').focus({ preventScroll: true });
+  }
+
+  function focusField(field) {
+    const panel = steps.indexOf(field.closest('[data-step]'));
+    if (panel >= 0 && panel !== step) showStep(panel, false);
+    field.focus();
+    field.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+
+  function checkFields(fields) {
+    let invalid;
+    for (const field of fields) {
+      const message = validate(field);
+      showError(field, message);
+      if (message && !invalid) invalid = field;
+    }
+    if (invalid) {
+      focusField(invalid);
+      status.textContent = 'Revisa los campos marcados.';
+    }
+    return !invalid;
+  }
+
+  function advance() {
+    if (sending || steps[step].disabled || step === steps.length - 1) return;
+    if (!checkFields(steps[step].querySelectorAll('[required]'))) return;
+    if (step === 1) {
+      declaration.sync();
+      if (!declarationReady) {
+        document.getElementById('dj-open').click();
+        return;
+      }
+    }
+    showStep(step + 1);
+  }
+
+  progress.forEach((button, i) => button.addEventListener('click', () => {
+    if (sending || steps[step].disabled) return;
+    if (i < step) showStep(i);
+    else if (i === step + 1) advance();
+  }));
+  form.querySelectorAll('[data-next]').forEach(button => button.addEventListener('click', advance));
+  form.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', () => showStep(step - 1)));
+  document.getElementById('dj-edit').addEventListener('click', () => showStep(0, false), true);
+  form.addEventListener('keydown', event => {
+    if (step === 0 && event.key === 'Enter' && !event.isComposing && event.target.matches('input')) {
+      event.preventDefault();
+      advance();
+    }
+  });
+
+  function showSuccess(result) {
+    const order = document.getElementById('registration-order');
+    order.hidden = !result.numero_orden;
+    order.textContent = result.numero_orden ? 'N.º de orden ' + result.numero_orden : '';
+    document.getElementById('registration-code').textContent = result.id;
+    const warning = document.getElementById('success-warning');
+    warning.textContent = draftStatus.textContent;
+    warning.hidden = !warning.textContent;
+    content.hidden = true;
+    success.hidden = false;
+    success.scrollTop = 0;
+    document.getElementById('success-title').focus({ preventScroll: true });
+    document.dispatchEvent(new Event('registration-complete'));
+  }
+
+  document.getElementById('register-another').addEventListener('click', () => {
+    success.hidden = true;
+    content.hidden = false;
+    document.getElementById('registration-code').textContent = '';
+    document.getElementById('registration-order').textContent = '';
+    if (draft) draftStatus.textContent = 'Tu avance se guarda en este navegador hasta enviar la inscripción.';
+    showStep(0);
+    document.dispatchEvent(new Event('registration-restart'));
   });
 
   function showUnavailable(blocked, message = '') {
@@ -52,7 +158,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     const request = new AbortController();
     availabilityRequest = request;
     retry.disabled = true;
-    if (age17) showUnavailable(true, 'Comprobando las inscripciones desde los 17 años…');
+    showUnavailable(true, 'Comprobando la disponibilidad de inscripciones…');
     try {
       const response = await fetch(form.action + '?registro=' + (junior ? 'menores' : 'adultos'),
         { signal: request.signal, cache: 'no-store' });
@@ -96,7 +202,9 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
       case 'dni':
         return /^[0-9]{8}$/.test(value) ? '' : 'El DNI debe tener exactamente 8 dígitos.';
       case 'age':
-        return ageError(value, form.elements.categoria.value);
+        return ageError(value, '');
+      case 'category':
+        return ageError(form.elements.edad.value, value) ? 'Esta categoría no corresponde a tu edad. Elige otra categoría o vuelve para corregir tu edad.' : '';
       case 'phone': {
         return validPhone(value) ? '' : 'Ingresa un número válido con 7 a 15 dígitos.';
       }
@@ -239,8 +347,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   const club = form.elements.namedItem('team');
   club.addEventListener('input', () => showError(club, ''));
   form.elements.categoria.addEventListener('change', () => {
-    const age = form.elements.edad;
-    if (age.value) showError(age, validate(age));
+    showError(form.elements.categoria, validate(form.elements.categoria));
     checkAvailability();
   });
 
@@ -271,19 +378,11 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (sending || !unavailable.hidden) return;
+    if (sending || !success.hidden) return;
+    if (step !== steps.length - 1) return advance();
+    if (!unavailable.hidden) return;
     delete status.dataset.success;
-    let firstInvalid;
-    for (const field of requiredFields) {
-      const message = validate(field);
-      showError(field, message);
-      if (message && !firstInvalid) firstInvalid = field;
-    }
-    if (firstInvalid) {
-      status.textContent = 'Revisa los campos marcados.';
-      firstInvalid.focus();
-      return;
-    }
+    if (!checkFields(requiredFields)) return;
     const data = new FormData(form);
     if (!declaration.appendTo(data)) return;
     data.set('voucher', selectedVoucher, selectedVoucher.name);
@@ -319,9 +418,9 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
         } catch {
           draftStatus.textContent = 'La inscripción se recibió. El navegador no pudo borrar el borrador.';
         }
-        status.dataset.success = 'true';
-        const order = result.numero_orden ? ' N.º de orden ' + result.numero_orden + '.' : '';
-        status.textContent = 'Inscripción recibida.' + order + ' Tu pago está pendiente de validación. Código: ' + result.id;
+        status.textContent = '';
+        showSuccess(result);
+        return;
       } else if (!response.ok && typeof result?.error === 'string') {
         if (result.codigo) {
           availabilityRequest?.abort();
@@ -344,7 +443,8 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
       sending = false;
       declaration.sync();
     }
-    (invalid || status).focus();
+    if (invalid) focusField(invalid);
+    else status.focus();
   });
 
   form.noValidate = true;
@@ -371,5 +471,6 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   }
   fieldsets.forEach(fieldset => { fieldset.disabled = false; });
   declaration.reset();
+  showStep(0, false);
   checkAvailability();
 })();

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050f1b">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Formulario Web | UMSHA RUN FEST 2027</title>
+  <title>Inscripción | UMSHA RUN FEST 2027</title>
   <link rel="icon" type="image/x-icon" href="ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Inscripciones | UMSHA RUN FEST 2027">
@@ -17,167 +17,229 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="UMSHA RUN FEST con el mono y el árbol de carnaval">
-  <link rel="stylesheet" href="css/styles.css?v=9">
-  <link rel="stylesheet" href="css/inscripcion.css?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=21">
+  <link rel="stylesheet" href="css/inscripcion.css?v=6">
   <link rel="stylesheet" href="css/declaration.css?v=2">
-  <script src="js/registration-media.js?v=2" defer></script>
-  <script type="module" src="js/inscripcion.js?v=8"></script>
+  <script src="js/carousel.js?v=1" defer></script>
+  <script src="js/registration-media.js?v=4" defer></script>
+  <script type="module" src="js/inscripcion.js?v=9"></script>
 </head>
 <body class="registration-page">
-  <header class="registration-header wrap">
-    <a class="brand" href="./" aria-label="UMSHA RUN FEST, inicio"><span>UMSHA</span><strong>RUN<span>FEST</span></strong><small>RIOJA · PERÚ</small></a>
-    <a class="registration-back" href="./#inscripcion"><span aria-hidden="true">←</span> Volver al evento</a>
-  </header>
-
-  <main class="registration-layout wrap">
-    <section class="registration-intro" aria-labelledby="registration-title">
-      <div class="registration-visual">
-        <video id="registration-video" controls muted loop playsinline preload="metadata" aria-label="Video del UMSHA RUN FEST">
-          <source src="VideosApoyo/VideoMovil/umsha-1.mp4" type="video/mp4">
-        </video>
-        <h1 id="registration-title">Inscripción de <em>Competidores</em> <small>24 de Enero de 2027 | 6 Kilómetros</small></h1>
+  <main class="registration-layout">
+    <header class="registration-cover">
+      <div class="cover-photos" aria-hidden="true">
+        <img src="ImagenesApoyo/others/formulario%20PC-others2.webp" alt="" fetchpriority="high">
+        <img src="ImagenesApoyo/others/formulario%20PC-others.webp" alt="">
       </div>
-      <section class="registration-gallery" aria-label="Fotos del UMSHA RUN FEST" aria-roledescription="carrusel">
-        <div class="registration-mosaic" id="registration-photos">
-          <img src="ImagenesApoyo/CarruselPC/hero-1.jpg" alt="Foto 1 del UMSHA RUN FEST" decoding="async">
-          <img src="ImagenesApoyo/CarruselPC/hero-2.jpg" alt="Foto 2 del UMSHA RUN FEST" decoding="async" loading="lazy">
-          <img src="ImagenesApoyo/CarruselPC/hero-3.jpg" alt="Foto 3 del UMSHA RUN FEST" decoding="async" loading="lazy">
-        </div>
-        <div class="registration-gallery-controls">
-          <button type="button" id="gallery-playback" aria-controls="registration-photos">Pausar</button>
-          <span id="gallery-position" aria-label="Foto principal">1 / 6</span>
-          <button type="button" id="gallery-prev" aria-label="Foto anterior" aria-controls="registration-photos">‹</button>
-          <button type="button" id="gallery-next" aria-label="Foto siguiente" aria-controls="registration-photos">›</button>
-        </div>
-      </section>
-    </section>
+      <div class="cover-copy">
+        <p class="registration-kicker">Inscripción segura · 24 de enero de 2027</p>
+        <h1>Umsha Run Fest 2027</h1>
+        <p>Inscripción · 6 km <span>Rioja, Perú</span></p>
+      </div>
+      <a class="registration-back" href="./#inscripcion" aria-label="Volver al evento" title="Volver al evento">×</a>
+    </header>
 
-    <form class="registration-form" id="registration-form" method="post" action="/api/inscripciones" enctype="multipart/form-data" aria-label="Formulario Web" aria-describedby="required-notice">
-      <input type="hidden" name="tipo_documento" value="DNI">
-      <input type="hidden" name="distancia" value="6">
-      <fieldset aria-labelledby="competitor-title">
-        <legend class="competitor-legend">
-          <span class="competitor-heading">
-            <span id="competitor-title">Datos del competidor</span>
-            <span class="registration-required">
-              <span id="required-notice"><span aria-hidden="true">🚨</span> Los campos con <strong>*</strong> son obligatorios.</span>
-              <span class="registration-draft-status" id="registration-draft-status" role="status"></span>
-            </span>
-          </span>
-        </legend>
-        <div class="registration-fields">
-          <div class="registration-field">
-            <label for="given-name">Nombres <span aria-hidden="true">*</span></label>
-            <input id="given-name" name="nombres" type="text" autocomplete="given-name" maxlength="60" required aria-describedby="given-name-error">
-            <p class="field-error" id="given-name-error" hidden></p>
-          </div>
-          <div class="registration-field">
-            <label for="family-name">Apellidos <span aria-hidden="true">*</span></label>
-            <input id="family-name" name="apellidos" type="text" autocomplete="family-name" maxlength="60" required aria-describedby="family-name-error">
-            <p class="field-error" id="family-name-error" hidden></p>
-          </div>
-          <div class="registration-field">
-            <label for="dni">DNI <span aria-hidden="true">*</span></label>
-            <input id="dni" name="documento" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required aria-describedby="dni-hint dni-error">
-            <small id="dni-hint">8 dígitos</small>
-            <p class="field-error" id="dni-error" hidden></p>
-          </div>
-          <div class="registration-field">
-            <label for="age">Edad al día de la carrera <span aria-hidden="true">*</span></label>
-            <input id="age" name="edad" type="number" inputmode="numeric" min="10" max="120" required aria-describedby="age-hint age-error">
-            <small id="age-hint">Años cumplidos al 24 de enero de 2027</small>
-            <p class="field-error" id="age-error" hidden></p>
-          </div>
-          <div class="registration-field">
-            <label for="origin">Lugar de procedencia <span aria-hidden="true">*</span></label>
-            <input id="origin" name="ciudad" type="text" maxlength="100" placeholder="Ej. Rioja, San Martín" required aria-describedby="origin-error">
-            <p class="field-error" id="origin-error" hidden></p>
-          </div>
-          <div class="registration-field">
-            <label for="club">Club o equipo <small>Opcional</small></label>
-            <input id="club" name="team" type="text" maxlength="100" aria-describedby="club-error">
-            <p class="field-error" id="club-error" hidden></p>
-          </div>
+    <div class="registration-content" id="registration-content">
+      <aside class="registration-side" aria-label="Resumen de inscripción y fotos">
+        <div class="registration-summary">
+          <p class="registration-kicker">Tu inscripción</p>
+          <h2>Inscripción · 6 km</h2>
+          <dl class="registration-prices">
+            <div><dt>Adultos</dt><dd>S/ 35.00</dd></div>
+            <div><dt>Infantil y juvenil</dt><dd>S/ 25.00</dd></div>
+            <div><dt>Total</dt><dd data-total aria-live="polite">Desde S/ 25.00</dd></div>
+          </dl>
         </div>
-      </fieldset>
+        <section class="registration-gallery" aria-label="Fotos del UMSHA RUN FEST" aria-roledescription="carrusel">
+          <div class="registration-mosaic" id="registration-photos">
+            <img src="ImagenesApoyo/CarruselPC/hero-1.webp" alt="Foto 1 del UMSHA RUN FEST" decoding="async">
+            <img src="ImagenesApoyo/CarruselPC/hero-2.webp" alt="Foto 2 del UMSHA RUN FEST" decoding="async" loading="lazy">
+            <img src="ImagenesApoyo/CarruselPC/hero-3.jpg" alt="Foto 3 del UMSHA RUN FEST" decoding="async" loading="lazy">
+          </div>
+          <div class="registration-gallery-controls">
+            <button type="button" id="gallery-playback" aria-controls="registration-photos">Pausar</button>
+            <span id="gallery-position" aria-label="Foto principal">1 / 6</span>
+            <button type="button" id="gallery-prev" aria-label="Foto anterior" aria-controls="registration-photos">‹</button>
+            <button type="button" id="gallery-next" aria-label="Foto siguiente" aria-controls="registration-photos">›</button>
+          </div>
+        </section>
+        <ul class="registration-tips">
+          <li>Conserva tu comprobante de Yape.</li>
+          <li>La organización revisará tu pago antes de confirmar tu inscripción.</li>
+        </ul>
+      </aside>
 
-      <fieldset>
-        <legend>Contacto (Grupo de WhatsApp)</legend>
-        <div class="registration-fields">
-          <div class="registration-field">
-            <label for="phone">Celular <span aria-hidden="true">*</span></label>
-            <input id="phone" name="celular" type="tel" autocomplete="tel" maxlength="24" placeholder="Ej. +51 912 345 678" required aria-describedby="phone-error">
-            <p class="field-error" id="phone-error" hidden></p>
-          </div>
-          <div class="registration-field">
-            <label for="category">Categoría <span aria-hidden="true">*</span></label>
-            <select id="category" name="categoria" required aria-describedby="category-error">
-              <option value="">Selecciona una opción</option>
-              <option value="MUJERES LIBRE">Mujeres Libre</option>
-              <option value="VARONES LIBRE">Varones Libre</option>
-              <option value="INFANTIL Y JUVENIL LIBRE">Infantil y Juvenil Libre</option>
-            </select>
-            <p class="field-error" id="category-error" hidden></p>
-          </div>
-          <div id="dj-summary" class="registration-wide" hidden>
-            <strong id="dj-summary-title">Declaración jurada</strong>
-            <p id="dj-state" role="status"></p>
-            <button type="button" id="dj-open" aria-haspopup="dialog" aria-controls="dj-dialog">Completar declaración</button>
-          </div>
+      <div class="registration-flow">
+        <nav class="registration-steps" aria-label="Pasos de la inscripción">
+          <button type="button" aria-controls="participant-step" aria-current="step"><span>1</span>Participante</button>
+          <button type="button" aria-controls="category-step" disabled><span>2</span>Categoría</button>
+          <button type="button" aria-controls="payment-step" disabled><span>3</span>Pago</button>
+        </nav>
+        <div class="mobile-total">
+          <p>Inscripción · 6 km<small>Total de la inscripción</small></p>
+          <strong data-total aria-live="polite">Desde S/ 25.00</strong>
         </div>
-      </fieldset>
 
-      <fieldset>
-        <legend>Comprobante de pago</legend>
-        <div class="registration-fields">
-          <input type="hidden" name="monto_centimos" value="3500">
-          <input type="hidden" name="metodo_pago" value="YAPE">
-          <div class="registration-wide" id="junior-unavailable" hidden>
-            <p class="field-error" id="unavailable-message" role="alert"></p>
-            <button class="button secondary" id="retry-junior" type="button">Volver a comprobar</button>
-          </div>
-          <section class="yape-card registration-wide" id="payment-card" aria-label="Pago por Yape">
-            <div class="yape-card-top">
-              <img src="ImagenesApoyo/others/yape.jpg" width="60" height="60" alt="Yape">
-              <p><span id="price-label">Preventa</span><strong id="price">S/ 35</strong></p>
+        <form class="registration-form" id="registration-form" method="post" action="/api/inscripciones" enctype="multipart/form-data" aria-label="Inscripción de participantes" aria-describedby="required-notice">
+          <input type="hidden" name="tipo_documento" value="DNI">
+          <input type="hidden" name="distancia" value="6">
+          <fieldset id="participant-step" data-step aria-labelledby="competitor-title">
+            <p class="registration-kicker">Paso 1 de 3</p>
+            <h2 id="competitor-title" tabindex="-1">Datos del participante</h2>
+            <p class="step-description">Escribe tus nombres y apellidos tal como aparecen en tu DNI.</p>
+            <div class="registration-fields">
+              <div class="registration-field">
+                <label for="dni">Documento de identidad (DNI) <span aria-hidden="true">*</span></label>
+                <input id="dni" name="documento" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required aria-describedby="dni-hint dni-error">
+                <small id="dni-hint">8 dígitos</small>
+                <p class="field-error" id="dni-error" hidden></p>
+              </div>
+              <div class="registration-field">
+                <label for="age">Edad al día de la carrera <span aria-hidden="true">*</span></label>
+                <input id="age" name="edad" type="number" inputmode="numeric" min="10" max="120" required aria-describedby="age-hint age-error">
+                <small id="age-hint">Años cumplidos al 24 de enero de 2027</small>
+                <p class="field-error" id="age-error" hidden></p>
+              </div>
+              <div class="registration-field">
+                <label for="given-name">Nombres <span aria-hidden="true">*</span></label>
+                <input id="given-name" name="nombres" type="text" autocomplete="given-name" maxlength="60" required aria-describedby="given-name-error">
+                <p class="field-error" id="given-name-error" hidden></p>
+              </div>
+              <div class="registration-field">
+                <label for="family-name">Apellidos <span aria-hidden="true">*</span></label>
+                <input id="family-name" name="apellidos" type="text" autocomplete="family-name" maxlength="60" required aria-describedby="family-name-error">
+                <p class="field-error" id="family-name-error" hidden></p>
+              </div>
+              <div class="registration-field">
+                <label for="phone">Celular (WhatsApp) <span aria-hidden="true">*</span></label>
+                <input id="phone" name="celular" type="tel" autocomplete="tel" maxlength="24" placeholder="Ej. +51 912 345 678" required aria-describedby="phone-error">
+                <p class="field-error" id="phone-error" hidden></p>
+              </div>
+              <div class="registration-field">
+                <label for="origin">Lugar de procedencia <span aria-hidden="true">*</span></label>
+                <input id="origin" name="ciudad" type="text" maxlength="100" placeholder="Ej. Rioja, San Martín" required aria-describedby="origin-error">
+                <p class="field-error" id="origin-error" hidden></p>
+              </div>
+              <div class="registration-field">
+                <label for="club">Club o equipo <small>Opcional</small></label>
+                <input id="club" name="team" type="text" maxlength="100" aria-describedby="club-error">
+                <p class="field-error" id="club-error" hidden></p>
+              </div>
             </div>
-            <dl>
-              <dt>Número de Yape</dt>
-              <dd class="yape-number">916 998 209</dd>
-              <dt>Titular</dt>
-              <dd class="yape-holder">EGO SAA***</dd>
-            </dl>
-          </section>
-          <div class="registration-field registration-wide registration-upload">
-            <label for="receipt">Voucher de pago <span aria-hidden="true">*</span></label>
-            <input id="receipt" name="voucher" type="file" accept="image/*" required aria-describedby="receipt-hint receipt-error">
-            <small id="receipt-hint">Elige una imagen compatible con tu navegador. Se ajustará automáticamente. Revisa que los datos sean legibles.</small>
-            <p class="field-error" id="receipt-error" hidden></p>
-            <figure class="registration-preview" id="receipt-preview" hidden>
-              <img id="receipt-image" alt="Vista previa del comprobante seleccionado">
-              <figcaption>
-                <span id="receipt-name"></span>
-                <button type="button" id="receipt-remove">Quitar voucher</button>
-              </figcaption>
-            </figure>
-            <p id="receipt-status" class="registration-status" role="status"></p>
+            <p id="required-notice">Los campos con <strong>*</strong> son obligatorios.</p>
+            <div class="registration-actions">
+              <button type="button" class="step-primary" data-next>Continuar <span aria-hidden="true">→</span></button>
+            </div>
+          </fieldset>
+
+          <fieldset id="category-step" data-step aria-labelledby="category-title" hidden>
+            <p class="registration-kicker">Paso 2 de 3</p>
+            <h2 id="category-title" tabindex="-1">Elige tu categoría</h2>
+            <p class="step-description">Selecciona tu categoría y completa la declaración jurada para pasar al pago.</p>
+            <div class="registration-fields">
+              <div class="registration-field registration-wide">
+                <label for="category">Categoría <span aria-hidden="true">*</span></label>
+                <select id="category" name="categoria" required aria-describedby="category-error">
+                  <option value="">Selecciona una opción</option>
+                  <option value="MUJERES LIBRE">Mujeres Libre</option>
+                  <option value="VARONES LIBRE">Varones Libre</option>
+                  <option value="INFANTIL Y JUVENIL LIBRE">Infantil y Juvenil Libre</option>
+                </select>
+                <p class="field-error" id="category-error" hidden></p>
+              </div>
+              <div id="dj-summary" class="registration-wide" hidden>
+                <strong id="dj-summary-title">Declaración jurada</strong>
+                <p id="dj-state" role="status"></p>
+                <button type="button" id="dj-open" aria-haspopup="dialog" aria-controls="dj-dialog">Completar declaración</button>
+              </div>
+            </div>
+            <p class="registration-conditions">De 10 a 16 años, participa en Infantil y Juvenil Libre con la autorización de un adulto responsable. A partir de los 17 años, elige Mujeres Libre o Varones Libre.</p>
+            <div class="registration-actions">
+              <button type="button" class="step-back" data-back>Volver</button>
+              <button type="button" class="step-primary" data-next>Ir al pago <span aria-hidden="true">→</span></button>
+            </div>
+          </fieldset>
+
+          <fieldset id="payment-step" data-step aria-labelledby="payment-title" hidden>
+            <p class="registration-kicker">Paso 3 de 3</p>
+            <h2 id="payment-title" tabindex="-1">Pago de la inscripción</h2>
+            <p class="step-description">Paga por Yape y adjunta una captura donde se vean el monto y el número de operación.</p>
+            <div class="registration-fields">
+              <input type="hidden" name="monto_centimos" value="3500">
+              <input type="hidden" name="metodo_pago" value="YAPE">
+              <div class="registration-wide" id="junior-unavailable" hidden>
+                <p class="field-error" id="unavailable-message" role="alert"></p>
+                <button class="button secondary" id="retry-junior" type="button">Volver a comprobar</button>
+              </div>
+              <section class="yape-card registration-wide" id="payment-card" aria-label="Pago por Yape">
+                <div class="yape-card-top">
+                  <img src="ImagenesApoyo/others/yape.jpg" width="60" height="60" alt="Yape">
+                  <p><span id="price-label">Preventa</span><strong id="price">S/ 35</strong></p>
+                </div>
+                <dl>
+                  <dt>Número de Yape</dt>
+                  <dd class="yape-number">916 998 209</dd>
+                  <dt>Titular</dt>
+                  <dd class="yape-holder">EGO SAA***</dd>
+                </dl>
+              </section>
+              <div class="registration-field registration-wide registration-upload">
+                <label for="receipt">Voucher de pago <span aria-hidden="true">*</span></label>
+                <input id="receipt" name="voucher" type="file" accept="image/*" required aria-describedby="receipt-hint receipt-error">
+                <small id="receipt-hint">Elige una imagen compatible con tu navegador. Se ajustará automáticamente. Revisa que los datos sean legibles.</small>
+                <p class="field-error" id="receipt-error" hidden></p>
+                <figure class="registration-preview" id="receipt-preview" hidden>
+                  <img id="receipt-image" alt="Vista previa del comprobante seleccionado">
+                  <figcaption>
+                    <span id="receipt-name"></span>
+                    <button type="button" id="receipt-remove">Quitar voucher</button>
+                  </figcaption>
+                </figure>
+                <p id="receipt-status" class="registration-status" role="status"></p>
+              </div>
+            </div>
+            <h3>Condiciones de participación</h3>
+            <p class="registration-conditions" id="conditions"><span id="age-rule">Infantil y Juvenil Libre admite de 10 a 16 años. Mujeres Libre y Varones Libre admiten desde los 17 años.</span> La inscripción queda sujeta a la validación del pago por los organizadores.</p>
+            <div class="registration-field">
+                <label class="registration-check" for="terms"><input id="terms" name="consentimiento" value="1" type="checkbox" required aria-describedby="conditions terms-error"> <span>Acepto las condiciones y autorizo a la organización a usar los datos proporcionados para gestionar la inscripción, verificar el pago y atender emergencias. <span aria-hidden="true">*</span></span></label>
+              <p class="field-error" id="terms-error" hidden></p>
+            </div>
+            <div class="registration-actions">
+              <button type="button" class="step-back" data-back>Volver</button>
+              <button class="step-primary" id="registration-submit" type="submit" disabled>Inscribirme</button>
+            </div>
+          </fieldset>
+
+          <p class="registration-status" id="registration-status" role="status" tabindex="-1"></p>
+          <p class="registration-draft-status" id="registration-draft-status" role="status"></p>
+          <noscript><p>Activa JavaScript para enviar la inscripción.</p></noscript>
+        </form>
+      </div>
+    </div>
+
+    <section class="registration-success" id="registration-success" aria-labelledby="success-title" hidden>
+      <div class="success-layout">
+        <div class="success-copy">
+          <img src="css/banderas.svg" alt="" width="82" height="49">
+          <p class="registration-kicker">Solicitud recibida</p>
+          <h2 id="success-title" tabindex="-1">¡Completaste tu inscripción!</h2>
+          <p>¡Gracias por participar en Umsha Run Fest 2027! Recibimos tu inscripción y tu comprobante de pago.</p>
+          <div class="success-details">
+            <strong>Pendiente de revisión</strong>
+            <p>La organización revisará tus datos, tu declaración jurada y el pago antes de confirmar tu participación. Guarda tu código y tu comprobante.</p>
+            <p id="registration-order" hidden></p>
+            <span>Código de inscripción</span>
+            <code id="registration-code"></code>
           </div>
+          <p id="success-warning" role="status" hidden></p>
         </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Condiciones de participación</legend>
-        <p class="registration-conditions" id="conditions"><span id="age-rule">Infantil y Juvenil Libre admite de 10 a 16 años. Mujeres Libre y Varones Libre admiten desde los 17 años.</span> La inscripción queda sujeta a la validación del pago por los organizadores.</p>
-        <div class="registration-field">
-            <label class="registration-check" for="terms"><input id="terms" name="consentimiento" value="1" type="checkbox" required aria-describedby="conditions terms-error"> <span>Acepto las condiciones y autorizo a la organización a usar los datos proporcionados para gestionar la inscripción, verificar el pago y atender emergencias. <span aria-hidden="true">*</span></span></label>
-          <p class="field-error" id="terms-error" hidden></p>
+        <video id="registration-video" width="720" height="1280" controls muted playsinline preload="none" data-src="VideosApoyo/VideoMovil/umsha-1.mp4" aria-label="Video del Umsha Run Fest"></video>
+        <div class="registration-actions">
+          <a href="./#inscripcion" class="step-primary" id="return-event">Volver al evento</a>
+          <button type="button" class="step-back" id="register-another">Inscribir a otra persona</button>
         </div>
-      </fieldset>
-
-      <button class="button primary registration-submit" id="registration-submit" type="submit" disabled>Inscribirme</button>
-      <p class="registration-status" id="registration-status" role="status" tabindex="-1"></p>
-      <noscript><p>Activa JavaScript para enviar la inscripción.</p></noscript>
-    </form>
+      </div>
+    </section>
   </main>
   <dialog id="dj-dialog" aria-labelledby="dj-title">
     <header class="registration-dialog-bar">

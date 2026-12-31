@@ -228,7 +228,7 @@ export function initDeclaration(main, updateSubmit) {
   }
   category.addEventListener('change', () => {
     reset();
-    if (category.value) open();
+    if (category.value && !invalidParticipant()) open();
   });
   function appendTo(data) {
     if (!ready()) {
