@@ -48,7 +48,21 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     for (const total of totals) total.textContent = amount ? 'S/ ' + amount.toFixed(2) : 'Desde S/ 25.00';
   }
 
+  function updateCategoryOptions() {
+    const { edad, categoria } = form.elements;
+    for (const option of categoria.options) {
+      option.disabled = Boolean(option.value && ageError(edad.value, option.value));
+    }
+    // Esperar a que termine de escribir una edad válida antes de descartar su selección.
+    if (ageError(edad.value, '') || !categoria.value || !categoria.selectedOptions[0].disabled) return;
+    categoria.value = '';
+    showError(categoria, '');
+    declaration.reset();
+    saveChanges([categoria]);
+  }
+
   function showStep(next, focus = true) {
+    if (next === 0 || next === 1) updateCategoryOptions();
     step = next;
     steps.forEach((panel, i) => {
       panel.hidden = i !== step;
@@ -177,6 +191,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     }
   }
   retry.addEventListener('click', checkAvailability);
+  form.elements.edad.addEventListener('input', updateCategoryOptions);
   form.elements.edad.addEventListener('change', checkAvailability);
 
   const missing = {
