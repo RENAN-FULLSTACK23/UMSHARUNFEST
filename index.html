@@ -17,8 +17,9 @@
   <link rel="stylesheet" href="css/styles.css?v=21">
   <link rel="stylesheet" href="css/recorrido.css?v=3">
   <link rel="stylesheet" href="css/photo-editor.css?v=7">
+  <link rel="stylesheet" href="css/tienda.css?v=2">
   <script src="js/carousel.js?v=1" defer></script>
-  <script src="js/main.js?v=16" defer></script>
+  <script src="js/main.js?v=18" defer></script>
   <script src="js/recorrido.js?v=2" defer></script>
   <script src="js/visitors.js?v=2" defer></script>
   <script src="js/admin-access.js?v=2" defer></script>
@@ -62,6 +63,23 @@
       </span>
     </button>
   </div>
+  <button id="open-shop" class="shop-trigger" type="button" aria-label="Tienda de polos del barrio" aria-haspopup="dialog" aria-controls="shop-dialog">
+    <svg viewBox="0 0 52 40" width="42" height="34" aria-hidden="true">
+      <g transform="translate(19 2) rotate(10 15 15)" stroke="#9bbcff" stroke-linejoin="round">
+        <path fill="#2354ae" d="M9 3 2 7 0 14l6 3 2-4v15h17V13l2 4 6-3-3-7-8-4c-3 3-9 3-13 0Z"/>
+      </g>
+      <g transform="translate(2 6) rotate(-9 16 16)" stroke-linejoin="round">
+        <path fill="#3979f2" stroke="#b6d1ff" stroke-width="1.4" d="m10 2-8 5-2 7 6 3 3-5v17h17V12l3 5 6-3-3-7-9-5c-3 3-10 3-13 0Z"/>
+        <path d="M11 3q6 8 12 0" fill="none" stroke="#d8e8ff" stroke-width="1.6"/>
+        <path d="m10 22 15-8v3l-15 8z" fill="#a3eaca"/>
+      </g>
+    </svg>
+    <span>Tienda</span>
+    <svg class="shop-bell" viewBox="0 0 32 28" width="28" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <g class="bell-waves"><path d="M7 7a11 11 0 0 0-3 7m21-7a11 11 0 0 1 3 7"/><path d="M5 3a16 16 0 0 0-4 10M27 3a16 16 0 0 1 4 10"/></g>
+      <g class="bell-body"><path fill="currentColor" d="M9 19c2-3 1-5 2-9a5.3 5.3 0 0 1 10 0c1 4 0 6 2 9l1 2H8z"/><path d="M14 24q2 3 4 0m-2-20V3"/></g>
+    </svg>
+  </button>
 </div></header>
 <main id="contenido">
 <section id="inicio" class="hero" aria-label="Umsha Run Fest 2027">
@@ -321,6 +339,53 @@
   </form>
 </dialog>
 
+<dialog id="shop-dialog" aria-labelledby="shop-title">
+  <header class="shop-heading">
+    <div>
+      <p>Polos del barrio</p>
+      <h2 id="shop-title">Puntos de venta
+        <svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 14v13h22V14M3 28h26M3 10l3-6h20l3 6v2a3.25 3.25 0 0 1-6.5 0 3.25 3.25 0 0 1-6.5 0 3.25 3.25 0 0 1-6.5 0A3.25 3.25 0 0 1 3 12zM3 10h26M9.5 10l2-6M16 10V4m6.5 6-2-6M8 27v-9h5v9m4-9h7v5h-7z"/>
+        </svg>
+      </h2>
+    </div>
+    <button id="close-shop" type="button" aria-label="Cerrar tienda" autofocus>×</button>
+  </header>
+  <div class="shop-directory" tabindex="0" role="region" aria-label="Lista de puntos de venta">
+    <p class="shop-notice">Los lugares y horarios están por confirmar. Mientras tanto, puedes consultar a la organización.</p>
+    <ol id="shop-points"></ol>
+  </div>
+  <template id="shop-point">
+    <li class="shop-point">
+      <button type="button" class="shop-front">
+        <span class="shop-product"><img src="ImagenesApoyo/Polos/Establecimiento1.jpeg" width="803" height="613" alt="Cargando" loading="lazy"></span>
+        <span class="shop-front-caption"><strong></strong><span>Ver detalles <b aria-hidden="true">↗</b></span></span>
+      </button>
+      <div class="shop-info" inert aria-hidden="true">
+        <div class="shop-back-heading">
+          <div>
+            <button type="button" class="shop-return"><span aria-hidden="true">←</span> Volver al frente</button>
+            <h3 tabindex="-1"></h3>
+            <p class="shop-description">Falta texto.<br>Falta texto.</p>
+          </div>
+          <img src="ImagenesApoyo/Polos/polo-frontal.jpeg" width="720" height="1280" alt="Estampado de la espalda del polo azul" loading="lazy">
+        </div>
+        <dl>
+          <div><dt>Lugar</dt><dd>Por confirmar</dd></div>
+          <div><dt>Horario de atención</dt><dd>Por confirmar</dd></div>
+          <div><dt>Llamar a la organización</dt><dd><a href="tel:+51917629543">917 629 543</a></dd></div>
+        </dl>
+        <div class="shop-actions">
+          <a class="shop-chat" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+          <button type="button" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            Ver mapa
+          </button>
+        </div>
+      </div>
+    </li>
+  </template>
+</dialog>
 <dialog id="registration-dialog" aria-label="Inscripción al Umsha Run Fest 2027">
   <button type="button" id="close-registration" aria-label="Cerrar inscripción" autofocus>×</button>
   <iframe id="registration-frame" title="Formulario de inscripción de participantes"></iframe>

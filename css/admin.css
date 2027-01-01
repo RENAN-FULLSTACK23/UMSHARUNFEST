@@ -113,6 +113,9 @@ fieldset:disabled :is(input, select) { opacity: 1; color: #d0dfec; }
 .dj-actions { padding-top: 14px; }
 .dj-actions > div { flex: 1 1 200px; }
 .dj-actions button { min-height: 46px; padding-inline: 18px; }
+#dj-notify { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#dj-notify:enabled { background: #146c43; color: white; border-color: #44976c; }
+#dj-notify:enabled:hover { background: #105a38; }
 #dj-state { font-weight: 700; color: #ffda8b; font-size: .93rem; line-height: 1.4; }
 #dj-state.approved { color: #8afac1; }
 #dj-guidance, #dj-error { color: var(--muted); margin: 3px 0 0; line-height: 1.4; font-size: .85rem; }

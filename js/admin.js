@@ -15,6 +15,7 @@
   const signedFields = ['nombres', 'apellidos', 'documento', 'edad', 'celular', 'categoria'];
   const approveDJ = el('dj-approve');
   const saveDJ = el('dj-save');
+  const notifyDJ = el('dj-notify');
   const main = document.querySelector('main');
   const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
   const date = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' });
@@ -373,8 +374,15 @@
   function showApprovalState(row) {
     const approved = Boolean(row.dj.aprobada_en);
     const readOnly = Boolean(row.deleted_at || row.purging);
+    const phone = whatsappNumber(row.celular);
     approveDJ.hidden = approved || readOnly;
-    el('dj-guidance').hidden = approveDJ.hidden;
+    el('dj-guidance').hidden = readOnly;
+    if (approved && !readOnly) {
+      el('dj-guidance').textContent = phone ? 'Revisa el mensaje y pulsa Enviar en WhatsApp.'
+        : 'Verifica el celular de la inscripción y su código de país para poder notificar.';
+    }
+    notifyDJ.hidden = readOnly;
+    notifyDJ.disabled = !approved || readOnly || !phone;
     approveDJ.disabled = false;
     saveDJ.hidden = !approved;
     saveDJ.disabled = false;
@@ -425,6 +433,14 @@
     }
   };
 
+  notifyDJ.onclick = () => {
+    const row = viewedDJ;
+    if (!djDialog.open || !row?.dj.aprobada_en || notifyDJ.disabled) return;
+    const message = '¡Hola! La organización de Umsha Run Fest 2027 revisó y aprobó la declaración jurada de ' +
+      row.nombres + ' ' + row.apellidos + '.';
+    openWhatsApp(whatsappNumber(row.celular), message);
+  };
+
   saveDJ.onclick = async () => {
     const row = viewedDJ;
     if (!row?.dj.aprobada_en || saveDJ.disabled) return;
@@ -455,6 +471,7 @@
     el('dj-error').textContent = '';
     el('dj-zoom').hidden = true;
     approveDJ.hidden = saveDJ.hidden = true;
+    notifyDJ.disabled = true;
     el('dj-view').hidden = true;
     el('dj-page').replaceChildren();
     setZoom(false);
@@ -513,6 +530,17 @@
     return button;
   }
 
+  function whatsappNumber(value) {
+    const raw = (value || '').replace(/[ ()-]/g, '');
+    if (/^9\d{8}$/.test(raw)) return '51' + raw;
+    if (/^519\d{8}$/.test(raw) || /^\+[1-9]\d{6,14}$/.test(raw)) return raw.replace(/^\+/, '');
+    return '';
+  }
+
+  function openWhatsApp(phone, message) {
+    if (phone) window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+  }
+
   function showLink(row) {
     if (linkDialog.open || junior() || working) return;
     const close = el('link-close');
@@ -521,13 +549,11 @@
     const status = el('link-status');
     const ready = el('link-ready');
     const send = el('link-send');
-    const raw = row.celular.replace(/[ ()-]/g, '');
-    const phone = /^9\d{8}$/.test(raw) ? '51' + raw : raw.replace(/^\+/, '');
-    const valid = /^519\d{8}$/.test(phone) || /^\+[1-9]\d{6,14}$/.test(raw);
+    const phone = whatsappNumber(row.celular);
     el('link-person').textContent = row.nombres + ' ' + row.apellidos + ' · ' + row.categoria + ' · ' + row.celular;
-    el('link-help').textContent = valid ? 'Comprueba el destinatario y pulsa Enviar en WhatsApp. El participante deberá ingresar su DNI.'
+    el('link-help').textContent = phone ? 'Comprueba el destinatario y pulsa Enviar en WhatsApp. El participante deberá ingresar su DNI.'
       : 'Verifica el número con su código de país. Puedes copiar el enlace y compartirlo en privado.';
-    send.disabled = !valid;
+    send.disabled = !phone;
     ready.hidden = true;
     status.textContent = row.linkActive ? '' : (row.linkFailures >= 5 ? 'Se bloqueó por cinco DNI incorrectos. '
       : row.linkExpires ? 'El enlace anterior venció. ' : '') + 'El enlace personal durará 72 horas y permitirá un solo envío.';
@@ -567,7 +593,7 @@
             url.value, 'Ingresa tu DNI para continuar. Este enlace es personal y vence el ' + expires + ' (hora de Lima).',
             'No necesitas volver a inscribirte ni realizar otro pago.', '¡Nos vemos en la carrera! 🌴'
           ].join('\n\n');
-          window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+          openWhatsApp(phone, message);
         };
       } catch (error) {
         status.textContent = error.message + ' Cierra y actualiza la lista para volver a intentarlo.';

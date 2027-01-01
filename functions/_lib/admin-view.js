@@ -9,8 +9,8 @@ export const adminView = `<!doctype html>
   <title>Inscripciones | UMSHA RUN FEST 2027</title>
   <link rel="icon" type="image/x-icon" href="/ImagenesApoyo/others/umsha-mono.ico?v=1c33963a">
   <link rel="stylesheet" href="/css/styles.css?v=11">
-  <link rel="stylesheet" href="/css/admin.css?v=9">
-  <script src="/js/admin.js?v=11" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=10">
+  <script src="/js/admin.js?v=12" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap row">
@@ -133,6 +133,10 @@ export const adminView = `<!doctype html>
       </div>
       <button type="button" id="dj-approve" class="accent" aria-describedby="dj-guidance" hidden>Aprobar DJ</button>
       <button type="button" id="dj-save" class="accent" hidden>Guardar DJ (PDF)</button>
+      <button type="button" id="dj-notify" aria-describedby="dj-guidance" disabled>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 2 17.8L.5 23.5l5.9-1.5A11.8 11.8 0 0 0 20.5 3.5ZM12 21a9.6 9.6 0 0 1-4.9-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.6 9.6 0 1 1 12 21Zm5.3-7.2c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.2l-1 1.2c-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.6-1.9-.1-.3 0-.5.2-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5L9.2 7c-.2-.5-.4-.4-.6-.4H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.2.2 2 3.1 4.9 4.3 1.8.8 2.5.9 3.4.8 1-.1 1.8-.8 2-1.5.3-.7.3-1.2.2-1.3-.1-.2-.3-.3-.6-.4Z"/></svg>
+        Notificar al WhatsApp
+      </button>
     </div>
   </section>
 </dialog>

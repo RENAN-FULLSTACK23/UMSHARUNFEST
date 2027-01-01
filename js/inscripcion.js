@@ -1,5 +1,5 @@
 import { openRegistrationDraft } from './registration-draft.js';
-import { initDeclaration } from './declaration.js?v=3';
+import { initDeclaration } from './declaration.js?v=4';
 import { ageError, juniorCategory, namePattern, validPhone } from './registration-rules.js?v=2';
 
 (async () => {

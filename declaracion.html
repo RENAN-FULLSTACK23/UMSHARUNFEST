@@ -19,10 +19,11 @@
   <meta property="og:image:alt" content="UMSHA RUN FEST con el mono y el árbol de carnaval">
   <link rel="icon" href="/ImagenesApoyo/others/umsha-mono.ico">
   <link rel="stylesheet" href="/css/styles.css?v=11">
-  <link rel="stylesheet" href="/css/declaracion.css?v=2">
+  <link rel="stylesheet" href="/css/registration-palette.css?v=1">
+  <link rel="stylesheet" href="/css/declaracion.css?v=3">
   <script type="module" src="/js/declaracion.js?v=1"></script>
 </head>
-<body>
+<body class="registration-page">
   <header>
     <a class="brand" href="/" aria-label="UMSHA RUN FEST, inicio"><span>UMSHA</span><strong>RUN<span>FEST</span></strong><small>RIOJA · PERÚ</small></a>
     <span>24 ENE 2027 &nbsp; / &nbsp; 6 KM</span>
@@ -48,19 +49,23 @@
       <div class="panel">
         <p class="eyebrow">Inscripción registrada</p>
         <h1 tabindex="-1" id="heading">Tu declaración <em>jurada</em></h1>
-        <dl>
-          <div class="wide"><dt>Participante</dt><dd id="name"></dd></div>
-          <div><dt>DNI</dt><dd id="documento"></dd></div>
-          <div><dt>Edad en la carrera</dt><dd id="edad"></dd></div>
-          <div><dt>Celular</dt><dd id="celular"></dd></div>
-          <div><dt>Categoría</dt><dd id="categoria"></dd></div>
-        </dl>
-        <p>Si algún dato es incorrecto, comunícate con la organización antes de aceptar.</p>
+        <details>
+          <summary>Ver datos del participante</summary>
+          <dl>
+            <div class="wide"><dt>Participante</dt><dd id="name"></dd></div>
+            <div><dt>DNI</dt><dd id="documento"></dd></div>
+            <div><dt>Edad en la carrera</dt><dd id="edad"></dd></div>
+            <div><dt>Celular</dt><dd id="celular"></dd></div>
+            <div><dt>Categoría</dt><dd id="categoria"></dd></div>
+          </dl>
+          <p>Si algún dato es incorrecto, comunícate con la organización antes de aceptar.</p>
+        </details>
         <fieldset id="fields">
           <legend>Contacto de emergencia</legend>
           <label>Nombres y apellidos<input name="emergencia_nombre" maxlength="78" required></label>
           <label>Teléfono<input name="emergencia_telefono" type="tel" maxlength="18" required></label>
-          <label>Lugar de la declaración<input name="lugar_firma" maxlength="49" placeholder="Ciudad o localidad" required></label>
+          <label>Lugar de la declaración<input name="lugar_firma" maxlength="49" aria-describedby="place-hint" required></label>
+          <small id="place-hint">Localidad desde donde la acepta. Por ejemplo, Moyobamba.</small>
           <small>Fecha en Lima · <time id="date"></time></small>
         </fieldset>
       </div>

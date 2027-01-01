@@ -1,18 +1,11 @@
 .registration-page {
-  --ink: #060c21;
-  --navy: #03071a;
-  --cyan: #25e4f5;
-  --soft: #eef4f9;
-  --secondary: #506682;
-  --edge: #dce5ef;
-  color-scheme: light;
   background: var(--navy);
   color: var(--ink);
   font-family: "Segoe UI", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 .registration-page [hidden], .registration-embedded .registration-back { display: none !important; }
-.registration-page :focus-visible { outline: 3px solid #008dac; outline-offset: 3px; }
+.registration-page :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 .registration-page h2[tabindex="-1"]:focus { outline: none; }
 .registration-layout {
   display: flex;
@@ -37,7 +30,7 @@
   letter-spacing: .19em;
   text-transform: uppercase;
   line-height: 1.4;
-  color: var(--cyan);
+  color: var(--green-light);
 }
 
 /* Portada */
@@ -76,7 +69,7 @@
 }
 .cover-copy h1 { font-size: clamp(1.85rem, 2.55vw, 2.55rem); }
 .cover-copy > p:last-child { margin: 10px 0 0; color: #eef3ff; font-size: clamp(.92rem, 1.25vw, 1.15rem); }
-.cover-copy > p:last-child span::before { content: "·"; margin: 0 .48em 0 .28em; color: var(--cyan); }
+.cover-copy > p:last-child span::before { content: "·"; margin: 0 .48em 0 .28em; color: var(--green-light); }
 
 /* Resumen y collage */
 .registration-content {
@@ -137,7 +130,7 @@
 .registration-prices div:last-child dd {
   font-size: clamp(1.15rem, 1.6vw, 1.55rem);
   font-weight: 750;
-  color: var(--cyan);
+  color: var(--green-light);
 }
 .mobile-total { display: none; }
 .registration-tips {
@@ -150,7 +143,7 @@
 }
 .registration-tips li { display: flex; gap: 10px; }
 .registration-tips li + li { margin-top: 9px; }
-.registration-tips li::before { content: "✓"; color: var(--cyan); font-weight: bold; }
+.registration-tips li::before { content: "✓"; color: var(--green-light); font-weight: bold; }
 .registration-gallery {
   margin-block: auto;
   overflow: hidden;
@@ -179,7 +172,7 @@
   font-size: 1.6rem;
   cursor: pointer;
 }
-.registration-gallery-controls button:is(:hover, :focus-visible) { background: #193149; color: var(--cyan); }
+.registration-gallery-controls button:is(:hover, :focus-visible) { background: #193149; color: var(--green-light); }
 #gallery-playback { margin-right: auto; padding-bottom: 0; font-size: .79rem; font-weight: 650; }
 #gallery-position { color: #c3d6e6; font-size: .82rem; font-variant-numeric: tabular-nums; }
 
@@ -221,10 +214,11 @@
   font-size: .84em;
   font-weight: 700;
 }
-.registration-steps button[aria-current] { color: white; background: var(--navy); cursor: default; }
-.registration-steps button[aria-current] span, .registration-steps button.completed span { color: var(--ink); background: #11d6ed; }
+.registration-steps button[aria-current] { color: white; background: var(--blue); cursor: default; }
+.registration-steps button[aria-current] span { color: var(--blue); background: white; }
+.registration-steps button.completed span { color: white; background: var(--green); }
 .registration-steps button.completed { color: var(--ink); }
-.registration-steps button:enabled:not([aria-current]):hover { background: #e2f8fc; }
+.registration-steps button:enabled:not([aria-current]):hover { background: var(--blue-soft); }
 #registration-form {
   min-width: 0;
   margin: auto;
@@ -240,7 +234,7 @@
   opacity: .095;
 }
 #registration-form fieldset { padding: 0; margin: 0; border: 0; min-inline-size: 0; }
-#registration-form .registration-kicker, .success-copy .registration-kicker { color: #007d9c; }
+#registration-form .registration-kicker, .success-copy .registration-kicker { color: var(--blue); }
 #registration-form h2, .success-copy h2 { font-size: clamp(1.7rem, 2.45vw, 2.35rem); }
 .step-description {
   color: var(--secondary);
@@ -252,7 +246,7 @@
 .registration-wide { grid-column: 1 / -1; }
 .registration-field { min-width: 0; }
 .registration-field > label { display: block; margin-bottom: 9px; font-size: clamp(.96rem, 1.2vw, 1.1rem); font-weight: 550; }
-.registration-field label span[aria-hidden], #required-notice strong { color: #007a94; }
+.registration-field label span[aria-hidden], #required-notice strong { color: var(--blue); }
 .registration-field small { color: var(--secondary); font-size: .8rem; font-weight: 400; }
 .registration-field > small { display: block; margin-top: 6px; }
 .registration-field > :is(input, select) {
@@ -269,8 +263,8 @@
 }
 .registration-field > :is(input, select):focus {
   outline: none;
-  border-color: #008eaa;
-  box-shadow: 0 0 0 3px #0099ba18;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #1749ae22;
 }
 .registration-field > input::placeholder { color: #74849c; }
 .registration-field :is(input, select)[aria-invalid="true"] { border-color: #c43446; }
@@ -284,7 +278,7 @@
   font-weight: 450;
   cursor: pointer;
 }
-.registration-check input { width: 19px; height: 19px; margin: 3px 0 0; flex: none; accent-color: #007d9c; }
+.registration-check input { width: 19px; height: 19px; margin: 3px 0 0; flex: none; accent-color: var(--blue); }
 #required-notice, .registration-draft-status, .registration-conditions {
   margin: 17px 0 0;
   color: var(--secondary);
@@ -317,18 +311,18 @@
   text-align: center;
   transition: background .2s ease;
 }
-.step-primary { background: var(--navy); color: white; border-color: var(--navy); }
-.step-primary span { font-size: 1.35rem; color: var(--cyan); line-height: 1; }
+.step-primary { background: var(--blue); color: white; border-color: var(--blue); }
+.step-primary span { font-size: 1.35rem; color: var(--green-light); line-height: 1; }
 .step-primary:only-child { margin-left: auto; }
-.step-primary:enabled:hover, a.step-primary:hover { background: #12345a; }
+.step-primary:enabled:hover, a.step-primary:hover { background: var(--blue-hover); }
 .step-back:hover { background: var(--soft); }
 .step-primary:disabled { opacity: .55; cursor: default; }
 .registration-status { margin: 10px 0 0; color: #a22239; line-height: 1.45; font-size: .94rem; }
 .registration-status:empty, .registration-draft-status:empty { display: none; }
-#receipt-status { color: #00715f; }
-#registration-form #dj-summary { padding: 20px; background: #f0f8fe; border-color: #b8d7e9; border-radius: 14px; font-size: 1rem; }
-#registration-form #dj-summary[data-ready] { background: #e6faf4; border-color: #8ed5c4; }
-#registration-form #dj-open { color: #006b85; min-height: 40px; }
+#receipt-status { color: var(--green); }
+#registration-form #dj-summary { padding: 20px; background: var(--blue-soft); border-color: var(--edge); border-radius: 14px; font-size: 1rem; }
+#registration-form #dj-summary[data-ready] { background: var(--green-soft); border-color: #a3d8b6; }
+#registration-form #dj-open { color: var(--blue); min-height: 40px; }
 #registration-form h3 { margin: 28px 0 0; font-size: 1.14rem; }
 #payment-step .registration-conditions { margin: 8px 0 14px; }
 
@@ -352,7 +346,7 @@
 .yape-card dl { margin: 0; }
 .yape-card dt { margin-top: 12px; color: #e9cfea; font-size: .8rem; }
 .yape-card dd { margin: 3px 0 0; font-weight: 800; line-height: 1.1; }
-.yape-number { font-size: clamp(1.8rem, 5vw, 3rem); color: #77ffdf; font-variant-numeric: tabular-nums; }
+.yape-number { font-size: clamp(1.8rem, 5vw, 3rem); color: white; font-variant-numeric: tabular-nums; }
 .yape-holder { font-size: clamp(1.3rem, 3vw, 1.8rem); }
 .registration-preview {
   margin: 12px 0 0;
@@ -378,37 +372,28 @@
   margin-right: 8px;
   border: 0;
   border-radius: 8px;
-  background: #e5f6fb;
-  color: #004c60;
+  background: var(--blue-soft);
+  color: var(--blue);
   font: inherit;
   cursor: pointer;
 }
 .registration-preview button { font-weight: 650; }
 
-/* La declaración conserva su propio fondo oscuro y sus controles. */
-#dj-dialog { color-scheme: dark; }
 #dj-form fieldset {
   min-inline-size: 0;
   margin: 0 0 18px;
   padding: 12px 0 4px;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
 }
 #dj-form legend { padding: 0 10px 0 0; font-weight: 800; }
 #dj-form .registration-field > label { margin-bottom: 6px; font-size: .9rem; font-weight: 650; }
 #dj-form .registration-field > :is(input, select) {
   min-height: 46px;
   padding: 9px 10px;
-  border: 1px solid #385572;
-  border-radius: 8px;
-  background: var(--bg);
-  color: #f7fafc;
 }
-#dj-form .registration-field > :is(input, select):focus { border-color: #59d5ef; }
-#dj-form .registration-check input { accent-color: var(--lime); }
-.registration-submit { width: 100%; cursor: pointer; }
-.registration-submit:disabled { opacity: .55; cursor: default; transform: none; }
-.registration-submit:disabled::after { display: none; }
+#dj-form input[readonly] { background: var(--soft); }
+.registration-submit { width: 100%; }
 
 /* Envío confirmado */
 .registration-success {
@@ -416,7 +401,7 @@
   min-height: 0;
   position: relative;
   isolation: isolate;
-  background: linear-gradient(120deg, white 46%, #eef8fc);
+  background: linear-gradient(120deg, white 46%, var(--blue-soft));
 }
 .registration-success::before { width: min(620px, 64%); aspect-ratio: 600 / 320; inset: auto 0 0 auto; opacity: .13; }
 .success-layout {
@@ -440,12 +425,12 @@
 }
 .success-details {
   padding: 18px 20px;
-  background: #f0f9fc;
-  border-left: 4px solid #0dcdda;
+  background: var(--green-soft);
+  border-left: 4px solid var(--green);
   border-radius: 6px 14px 14px 6px;
   font-size: .93rem;
 }
-.success-details strong { color: #00677f; font-size: 1.04rem; }
+.success-details strong { color: var(--green); font-size: 1.04rem; }
 .success-details p { margin: 6px 0 12px; }
 .success-details span { color: var(--secondary); font-size: .85rem; }
 .success-details code { display: block; margin-top: 4px; word-break: break-all; user-select: all; font-size: .91rem; }

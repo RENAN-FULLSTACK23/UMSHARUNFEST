@@ -1,0 +1,14 @@
+.registration-page {
+  --ink: #101e39;
+  --navy: #0c2450;
+  --blue: #1749ae;
+  --blue-hover: #103982;
+  --blue-soft: #eef3ff;
+  --green: #167047;
+  --green-light: #8ae3af;
+  --green-soft: #edf8f1;
+  --soft: #f4f6fb;
+  --secondary: #50617c;
+  --edge: #d3ddec;
+  color-scheme: light;
+}

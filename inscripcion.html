@@ -18,11 +18,12 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="UMSHA RUN FEST con el mono y el árbol de carnaval">
   <link rel="stylesheet" href="css/styles.css?v=21">
-  <link rel="stylesheet" href="css/inscripcion.css?v=6">
-  <link rel="stylesheet" href="css/declaration.css?v=2">
+  <link rel="stylesheet" href="css/registration-palette.css?v=1">
+  <link rel="stylesheet" href="css/inscripcion.css?v=7">
+  <link rel="stylesheet" href="css/declaration.css?v=3">
   <script src="js/carousel.js?v=1" defer></script>
   <script src="js/registration-media.js?v=4" defer></script>
-  <script type="module" src="js/inscripcion.js?v=10"></script>
+  <script type="module" src="js/inscripcion.js?v=11"></script>
 </head>
 <body class="registration-page">
   <main class="registration-layout">
@@ -248,11 +249,12 @@
     </header>
     <div class="dj-layout">
       <form id="dj-form" class="registration-form" autocomplete="off" method="dialog">
-        <div class="dj-child">
+        <details class="dj-child" id="dj-details">
+          <summary>Ver datos del participante</summary>
           <strong id="dj-category"></strong>
           <p id="dj-participant"></p>
           <button type="button" id="dj-edit">Editar datos del menor</button>
-        </div>
+        </details>
         <fieldset id="dj-guardian">
           <legend>Adulto responsable</legend>
           <div class="registration-fields">
@@ -289,7 +291,8 @@
             </div>
             <div class="registration-field">
               <label for="dj-place">Lugar de la declaración</label>
-              <input id="dj-place" name="lugar_firma" maxlength="49" required>
+              <input id="dj-place" name="lugar_firma" maxlength="49" aria-describedby="dj-place-hint" required>
+              <small id="dj-place-hint">Localidad desde donde la acepta. Por ejemplo, Moyobamba.</small>
             </div>
             <div class="registration-field">
               <label for="dj-date">Fecha</label>
@@ -304,7 +307,7 @@
           </label>
         </div>
         <p id="dj-notice" role="status"></p>
-        <button class="button primary registration-submit" id="dj-confirm" type="submit" disabled>Confirmar declaración</button>
+        <button class="step-primary registration-submit" id="dj-confirm" type="submit" disabled>Confirmar declaración</button>
         <p class="dj-help" id="dj-help"></p>
       </form>
       <section class="dj-document" aria-label="Vista previa de la declaración jurada">

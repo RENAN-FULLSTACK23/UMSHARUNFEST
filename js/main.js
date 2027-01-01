@@ -5,6 +5,7 @@ const mobile = matchMedia('(max-width: 767px)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const photoEditor = document.querySelector('#photo-editor');
 const registrationDialog = document.getElementById('registration-dialog');
+const shopDialog = document.getElementById('shop-dialog');
 const invite = document.querySelector('#open-editor');
 let index = 0, transitions = 0, active = 0, timer;
 let available;
@@ -24,7 +25,7 @@ function showSlide(next) {
 }
 function start() {
   clearInterval(timer);
-  if (!reduced.matches && !photoEditor.open && !registrationDialog.open) timer = setInterval(() => {
+  if (!reduced.matches && !photoEditor.open && !registrationDialog.open && !shopDialog.open) timer = setInterval(() => {
     const next = available.findIndex((ok, i) => ok && i > index);
     showSlide(next < 0 ? available.findIndex(Boolean) : next);
   }, 4000);
@@ -147,6 +148,50 @@ invite.addEventListener('click', async () => {
 });
 photoEditor.querySelector('#close-editor').addEventListener('click', () => photoEditor.close());
 photoEditor.addEventListener('close', start);
+
+const shopPoints = document.getElementById('shop-points');
+const shopPointTemplate = document.getElementById('shop-point');
+for (let number = 1; number <= 5; number++) {
+  const point = shopPointTemplate.content.cloneNode(true);
+  const name = 'Punto de venta ' + number;
+  const front = point.querySelector('.shop-front');
+  const info = point.querySelector('.shop-info');
+  point.querySelector('.shop-front-caption strong').textContent = name;
+  point.querySelector('h3').textContent = name;
+  info.id = 'shop-info-' + number;
+  front.setAttribute('aria-label', name + ' · Ver detalles');
+  front.setAttribute('aria-controls', info.id);
+  front.setAttribute('aria-expanded', 'false');
+  const chat = new URL(whatsapp.href);
+  chat.searchParams.set('text', '¡Hola! Quisiera saber dónde y en qué horario puedo comprar los polos del barrio en el punto de venta ' + number + '.');
+  point.querySelector('.shop-chat').href = chat.href;
+  shopPoints.append(point);
+}
+function turnShopCard(card, showDetails, moveFocus) {
+  const front = card.querySelector('.shop-front');
+  const info = card.querySelector('.shop-info');
+  card.classList.toggle('is-turned', showDetails);
+  front.setAttribute('aria-expanded', String(showDetails));
+  front.inert = showDetails;
+  info.inert = !showDetails;
+  front.setAttribute('aria-hidden', String(showDetails));
+  info.setAttribute('aria-hidden', String(!showDetails));
+  if (moveFocus) (showDetails ? info.querySelector('h3') : front).focus({ preventScroll: true });
+}
+shopPoints.addEventListener('click', event => {
+  const control = event.target.closest('.shop-front, .shop-return');
+  if (control) turnShopCard(control.closest('.shop-point'), control.matches('.shop-front'), true);
+});
+document.getElementById('open-shop').addEventListener('click', () => {
+  clearInterval(timer);
+  shopDialog.showModal();
+  shopDialog.querySelector('.shop-directory').scrollTop = 0;
+});
+document.getElementById('close-shop').addEventListener('click', () => shopDialog.close());
+shopDialog.addEventListener('close', () => {
+  for (const card of shopPoints.querySelectorAll('.is-turned')) turnShopCard(card, false, false);
+  start();
+});
 
 const registrationFrame = document.getElementById('registration-frame');
 let registrationOpener;

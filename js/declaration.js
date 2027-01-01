@@ -133,6 +133,7 @@ export function initDeclaration(main, updateSubmit) {
     const minor = junior();
     const template = templateFor(category.value);
     if (!ready()) resetConsent();
+    el('dj-details').open = false;
     dialog.toggleAttribute('data-libre', !minor);
     el('dj-guardian').hidden = el('dj-guardian').disabled = !minor;
     el('dj-title').textContent = minor ? 'Declaración jurada de autorización' : 'Declaración jurada de participación';
