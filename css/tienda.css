@@ -6,20 +6,24 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 48px;
-  padding: 4px 12px 4px 7px;
+  width: 58px;
+  height: 48px;
+  padding: 4px 9px 4px 4px;
   border: 1px solid #789aca;
   border-radius: 10px;
   background: #10294b;
   color: white;
-  font-size: .85rem;
-  font-weight: 750;
   cursor: pointer;
   box-shadow: 0 3px 12px #02102780, 0 0 9px #78acff4d;
 }
 .nav.open ~ .shop-trigger { display: none; }
 .header-action .visitor-toggle { top: calc(100% + 64px); }
+.shop-shirts {
+  position: absolute;
+  right: -5px;
+  bottom: -2px;
+  filter: drop-shadow(0 1px 2px #020b20);
+}
 .shop-bell {
   position: absolute;
   top: -10px;
@@ -27,11 +31,11 @@
   padding: 2px;
   border-radius: 50%;
   background: #132746;
-  color: #ff636e;
+  color: #ff173d;
 }
 @media (prefers-reduced-motion: no-preference) {
   .shop-trigger { animation: shop-glow 4.5s ease-in-out infinite; }
-  .shop-trigger > svg:first-child { animation: shop-float 4.5s ease-in-out infinite; }
+  .shop-shirts { animation: shop-float 4.5s ease-in-out infinite; }
   .bell-body { transform-origin: 16px 4px; animation: shop-ring 4.5s ease-in-out infinite; }
   .bell-waves { transform-origin: center; animation: shop-waves 4.5s ease-out infinite; }
   @keyframes shop-glow {
@@ -124,8 +128,16 @@ body:has(#shop-dialog[open]) { overflow: hidden; }
   text-align: left;
   cursor: pointer;
 }
-.shop-product { display: block; position: relative; flex: 1 0 auto; aspect-ratio: 803 / 613; background: #eff2f6; }
-.shop-product img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.shop-reference {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 148px;
+  background: #eef3f8;
+  color: #526c8a;
+  font-size: 2rem;
+  font-weight: 700;
+}
 .shop-front-caption {
   display: flex;
   align-items: center;
@@ -149,13 +161,7 @@ body:has(#shop-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .shop-front, .shop-info { transition: transform .52s cubic-bezier(.22,.7,.28,1); }
 }
-.shop-back-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.shop-back-heading img { align-self: start; width: 68px; height: auto; border-radius: 8px; }
+.shop-back-heading { margin-bottom: 12px; }
 .shop-return {
   min-height: 44px;
   padding: 0;

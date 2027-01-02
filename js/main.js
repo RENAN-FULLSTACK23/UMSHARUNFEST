@@ -156,6 +156,7 @@ for (let number = 1; number <= 5; number++) {
   const name = 'Punto de venta ' + number;
   const front = point.querySelector('.shop-front');
   const info = point.querySelector('.shop-info');
+  point.querySelector('.shop-reference').textContent = number;
   point.querySelector('.shop-front-caption strong').textContent = name;
   point.querySelector('h3').textContent = name;
   info.id = 'shop-info-' + number;

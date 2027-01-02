@@ -1,25 +1,46 @@
 const storeName = 'inscripcion';
 
-function newToken() {
+export function newRegistrationToken() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
 }
 
 function transaction(db, edit) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, 'readwrite');
-    tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error || new Error('El borrador cambió.'));
-    edit(tx.objectStore(storeName));
+    const timeout = setTimeout(() => tx.abort(), 3000);
+    tx.oncomplete = () => { clearTimeout(timeout); resolve(); };
+    tx.onabort = () => { clearTimeout(timeout); reject(tx.error || new Error('El borrador cambió.')); };
+    try {
+      edit(tx.objectStore(storeName));
+    } catch (error) {
+      clearTimeout(timeout);
+      tx.abort();
+      reject(error);
+    }
   });
 }
 
 export async function openRegistrationDraft() {
   const db = await new Promise((resolve, reject) => {
     const request = indexedDB.open('umsha-runfest-2027', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(storeName);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('Almacenamiento ocupado.'));
+    let unavailable = false;
+    const fail = error => {
+      unavailable = true;
+      clearTimeout(timeout);
+      reject(error);
+    };
+    const timeout = setTimeout(() => fail(new Error('El almacenamiento no respondió.')), 3000);
+    request.onupgradeneeded = () => {
+      if (unavailable) request.transaction.abort();
+      else request.result.createObjectStore(storeName);
+    };
+    request.onsuccess = () => {
+      clearTimeout(timeout);
+      if (unavailable) request.result.close();
+      else resolve(request.result);
+    };
+    request.onerror = () => fail(request.error);
+    request.onblocked = () => fail(new Error('Almacenamiento ocupado.'));
   });
   db.onversionchange = () => db.close();
   const values = Object.create(null);
@@ -32,7 +53,7 @@ export async function openRegistrationDraft() {
         else values[cursor.key] = cursor.value;
         cursor.continue();
       } else if (!token) {
-        token = newToken();
+        token = newRegistrationToken();
         store.put(token, '_token');
       }
     };
@@ -59,8 +80,7 @@ export async function openRegistrationDraft() {
         }
       });
     },
-    async finish() {
-      const next = newToken();
+    async finish(next) {
       await editCurrent(store => {
         store.clear();
         store.put(next, '_token');

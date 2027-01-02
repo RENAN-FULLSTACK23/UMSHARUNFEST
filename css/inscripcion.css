@@ -318,6 +318,7 @@
 .step-back:hover { background: var(--soft); }
 .step-primary:disabled { opacity: .55; cursor: default; }
 .registration-status { margin: 10px 0 0; color: #a22239; line-height: 1.45; font-size: .94rem; }
+.registration-status[data-sending] { color: var(--secondary); }
 .registration-status:empty, .registration-draft-status:empty { display: none; }
 #receipt-status { color: var(--green); }
 #registration-form #dj-summary { padding: 20px; background: var(--blue-soft); border-color: var(--edge); border-radius: 14px; font-size: 1rem; }

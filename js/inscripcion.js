@@ -1,4 +1,4 @@
-import { openRegistrationDraft } from './registration-draft.js';
+import { newRegistrationToken, openRegistrationDraft } from './registration-draft.js?v=2';
 import { initDeclaration } from './declaration.js?v=4';
 import { ageError, juniorCategory, namePattern, validPhone } from './registration-rules.js?v=2';
 
@@ -24,6 +24,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   const draftStatus = document.getElementById('registration-draft-status');
   const maxBytes = 5 * 1024 * 1024;
   let draft;
+  let submissionToken = newRegistrationToken();
   let selectedVoucher;
   let fileCheck = 0;
   let previewUrl;
@@ -249,8 +250,11 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     const image = new Image();
     const canvas = document.createElement('canvas');
     try {
-      image.src = url;
-      await image.decode();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
+        image.src = url;
+      });
       const w = image.naturalWidth;
       const h = image.naturalHeight;
       if (!w || !h) throw new Error();
@@ -265,7 +269,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
         if (blob?.size && blob.size <= maxBytes && blob.type === 'image/jpeg') {
-          return new File([blob], 'voucher.jpg', { type: blob.type });
+          return blob;
         }
         scale *= .8;
       }
@@ -278,7 +282,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
 
   function draftUnavailable() {
     draftStatus.dataset.warning = '';
-    draftStatus.textContent = 'No se pudo guardar el avance en este navegador. Mantén abierto el formulario hasta enviarlo.';
+    draftStatus.textContent = 'El borrador no se pudo guardar en este navegador. Puedes enviar la inscripción desde esta pestaña.';
   }
 
   function saveDraft(changes) {
@@ -304,25 +308,18 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
       if (check !== fileCheck) return;
       previewUrl = URL.createObjectURL(voucher);
       previewImage.src = previewUrl;
-      await previewImage.decode();
-      if (check !== fileCheck) return;
       selectedVoucher = voucher;
-      if (restoring) {
-        // El envío usa la copia guardada también en navegadores que no permiten asignar files.
-        try {
-          const transfer = new DataTransfer();
-          transfer.items.add(voucher);
-          receipt.files = transfer.files;
-        } catch {}
-      } else {
-        await saveDraft({ voucher });
-        if (check !== fileCheck) return;
-      }
       receiptError = '';
       showError(receipt, '');
-      document.getElementById('receipt-name').textContent = file.name;
+      document.getElementById('receipt-name').textContent = file.name || 'voucher.jpg';
       preview.hidden = false;
       receiptStatus.textContent = restoring ? 'Voucher recuperado del borrador.' : 'Voucher listo para revisar.';
+      // La copia local es opcional y no bloquea la vista previa ni el envío.
+      if (!restoring && draft) {
+        voucher.arrayBuffer().then(bytes => {
+          if (check === fileCheck) saveDraft({ voucher: bytes });
+        }).catch(draftUnavailable);
+      }
     } catch {
       if (check !== fileCheck) return;
       clearPreview();
@@ -400,18 +397,21 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     if (!checkFields(requiredFields)) return;
     const data = new FormData(form);
     if (!declaration.appendTo(data)) return;
-    data.set('voucher', selectedVoucher, selectedVoucher.name);
+    data.set('voucher', selectedVoucher, 'voucher.jpg');
     sending = true;
     submit.disabled = true;
     submit.textContent = 'Procesando inscripción…';
     status.textContent = 'Enviando tus datos y el voucher…';
+    status.dataset.sending = '';
     fieldsets.forEach(fieldset => { fieldset.disabled = true; });
+    const upload = new AbortController();
+    const uploadTimeout = setTimeout(() => upload.abort(), 60000);
     let invalid;
     try {
       const values = Object.fromEntries(draftFields.map(field => [field.name, fieldValue(field)]));
-      await saveDraft({ ...values, voucher: selectedVoucher });
-      const headers = draft ? { 'Idempotency-Key': draft.token } : {};
-      const response = await fetch(form.action, { method: 'POST', body: data, headers });
+      saveDraft(values);
+      const headers = { 'Idempotency-Key': submissionToken };
+      const response = await fetch(form.action, { method: 'POST', body: data, headers, signal: upload.signal });
       const result = await response.json().catch(() => null);
       if (response.status === 201 && result?.estado === 'PENDIENTE' &&
           /^[0-9a-f-]{36}$/i.test(result.id)) {
@@ -424,15 +424,18 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
         receiptError = '';
         receiptStatus.textContent = '';
         clearPreview();
-        try {
-          await draft?.finish();
-          if (draft) {
-            delete draftStatus.dataset.warning;
-            draftStatus.textContent = '';
+        submissionToken = newRegistrationToken();
+        delete draftStatus.dataset.warning;
+        draftStatus.textContent = '';
+        draft?.finish(submissionToken).catch(() => {
+          draft = undefined;
+          draftUnavailable();
+          if (!success.hidden) {
+            const warning = document.getElementById('success-warning');
+            warning.textContent = 'La inscripción se recibió. El navegador no pudo borrar el borrador.';
+            warning.hidden = false;
           }
-        } catch {
-          draftStatus.textContent = 'La inscripción se recibió. El navegador no pudo borrar el borrador.';
-        }
+        });
         status.textContent = '';
         showSuccess(result);
         return;
@@ -452,8 +455,12 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
         throw new Error();
       }
     } catch {
-      status.textContent = 'No se pudo confirmar el envío. Revisa tu conexión e inténtalo de nuevo.';
+      status.textContent = upload.signal.aborted
+        ? 'El envío tardó demasiado. Inténtalo de nuevo desde esta pestaña. Tu voucher sigue adjunto.'
+        : 'No se pudo confirmar el envío. Revisa tu conexión e inténtalo de nuevo.';
     } finally {
+      clearTimeout(uploadTimeout);
+      delete status.dataset.sending;
       fieldsets.forEach(fieldset => { fieldset.disabled = false; });
       sending = false;
       declaration.sync();
@@ -467,6 +474,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   try {
     const saved = await openRegistrationDraft();
     draft = saved.draft;
+    submissionToken = draft.token;
     for (const field of draftFields) {
       const value = saved.values[field.name];
       if (field.type === 'checkbox') field.checked = value === true;
@@ -474,10 +482,8 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
       observedValues.set(field.name, fieldValue(field));
     }
     const stored = saved.values.voucher;
-    if (stored instanceof Blob) {
-      const voucher = stored instanceof File ? stored : new File([stored], 'voucher', { type: stored.type });
-      await prepareReceipt(voucher, true);
-    }
+    if (stored instanceof ArrayBuffer) await prepareReceipt(new Blob([stored], { type: 'image/jpeg' }), true);
+    else if (stored instanceof Blob) await prepareReceipt(stored, true);
     draftStatus.textContent = Object.keys(saved.values).length
       ? 'Recuperamos tu avance en este navegador. Puedes continuar tu inscripción.'
       : 'Tu avance y tu voucher se guardan en este navegador hasta completar la inscripción.';

@@ -19,11 +19,11 @@
   <meta property="og:image:alt" content="UMSHA RUN FEST con el mono y el árbol de carnaval">
   <link rel="stylesheet" href="css/styles.css?v=21">
   <link rel="stylesheet" href="css/registration-palette.css?v=1">
-  <link rel="stylesheet" href="css/inscripcion.css?v=7">
+  <link rel="stylesheet" href="css/inscripcion.css?v=8">
   <link rel="stylesheet" href="css/declaration.css?v=3">
   <script src="js/carousel.js?v=1" defer></script>
   <script src="js/registration-media.js?v=4" defer></script>
-  <script type="module" src="js/inscripcion.js?v=11"></script>
+  <script type="module" src="js/inscripcion.js?v=12"></script>
 </head>
 <body class="registration-page">
   <main class="registration-layout">
@@ -84,7 +84,7 @@
         <form class="registration-form" id="registration-form" method="post" action="/api/inscripciones" enctype="multipart/form-data" aria-label="Inscripción de participantes" aria-describedby="required-notice">
           <input type="hidden" name="tipo_documento" value="DNI">
           <input type="hidden" name="distancia" value="6">
-          <fieldset id="participant-step" data-step aria-labelledby="competitor-title">
+          <fieldset id="participant-step" data-step aria-labelledby="competitor-title" disabled>
             <p class="registration-kicker">Paso 1 de 3</p>
             <h2 id="competitor-title" tabindex="-1">Datos del participante</h2>
             <p class="step-description">Escribe tus nombres y apellidos tal como aparecen en tu DNI.</p>
