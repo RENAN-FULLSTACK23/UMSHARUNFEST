@@ -101,6 +101,20 @@ body:has(#shop-dialog[open]) { overflow: hidden; }
 }
 #close-shop:hover { background: #29496e; }
 .shop-directory { overflow: auto; overscroll-behavior: contain; padding: 18px clamp(14px, 3vw, 28px) 28px; }
+.shop-showcase { margin-bottom: 16px; background: white; border: 1px solid #cbd8e8; border-radius: 16px; }
+.shop-showcase summary {
+  padding: 14px 18px;
+  color: #1749ae;
+  font-weight: 750;
+  cursor: pointer;
+  border-radius: 16px;
+}
+.shop-showcase summary:hover { background: #eef3ff; }
+.shop-showcase section { padding: 16px; border-top: 1px solid #dce4ee; }
+.shop-showcase h3 { margin: 0 0 12px; font-size: 1.1rem; }
+.shop-polo { width: 100%; max-height: 520px; object-fit: contain; border-radius: 10px; background: #eef3f8; }
+.shop-collage { columns: 3; column-gap: 8px; }
+.shop-collage img { width: 100%; margin-bottom: 8px; border-radius: 8px; break-inside: avoid; }
 .shop-notice { margin: 0 0 16px; color: #475b72; font-size: .92rem; line-height: 1.5; }
 #shop-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .shop-point {
@@ -193,6 +207,7 @@ body:has(#shop-dialog[open]) { overflow: hidden; }
 .shop-chat:hover { background: #0a4c32; }
 .shop-actions button:disabled { border: 1px solid #d6dfe9; background: #f2f5f8; color: #5c6877; }
 @media (max-width: 580px) {
+  .shop-collage { columns: 2; }
   #shop-dialog { width: calc(100% - 16px); max-height: calc(100dvh - 16px); border-radius: 16px; }
   .shop-heading { padding: 16px; }
   #shop-points { grid-template-columns: minmax(0, 1fr); }
