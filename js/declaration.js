@@ -1,5 +1,7 @@
 import { animateStamp, createPreview, downloadDeclaration, stampUrl, templateFor } from './declaration-pdf.js?v=5';
-import { ageError, juniorCategory, limaDate, namePattern, textPattern, validPhone } from './registration-rules.js?v=2';
+import { ageError, juniorCategory, limaDate, namePattern, textPattern } from './registration-rules.js?v=2';
+
+const nineDigits = /^[0-9]{9}$/;
 
 export function initDeclaration(main, updateSubmit) {
   const el = id => document.getElementById(id);
@@ -68,27 +70,33 @@ export function initDeclaration(main, updateSubmit) {
     if (!namePattern.test(data.apellidos)) return 'apellidos';
     if (!/^\d{8}$/.test(data.documento)) return 'documento';
     if (ageError(data.edad, category.value)) return 'edad';
-    if (!junior() && !validPhone(main.elements.celular.value.trim())) return 'celular';
+    if (!nineDigits.test(main.elements.celular.value)) return 'celular';
     return '';
   }
 
   function validationMessage() {
     const missing = invalidParticipant();
     if (missing === 'edad') return ageError(person().edad, category.value);
-    if (missing === 'celular') return 'Completa tu celular en la inscripción.';
+    if (missing === 'celular') return 'Completa tu celular de 9 dígitos sin espacios en la inscripción.';
     if (missing) return 'Completa los nombres, los apellidos y el DNI en la inscripción.';
     const dj = declaration();
+    const errors = [];
+    const check = (id, valid, message) => {
+      el(id).closest('.registration-field').toggleAttribute('data-valid', valid);
+      if (!valid) errors.push(message);
+    };
     if (junior()) {
-      if (!namePattern.test(dj.tutor_nombre)) return 'Ingresa los nombres y apellidos del responsable.';
-      if (!/^\d{8}$/.test(dj.tutor_dni)) return 'El DNI del responsable debe tener 8 dígitos.';
-      if (dj.tutor_dni === person().documento) return 'El responsable y el menor deben tener DNI distintos.';
-      if (!dj.tutor_vinculo) return 'Selecciona el vínculo con el menor.';
-      if (!validPhone(dj.tutor_celular)) return 'Ingresa un celular válido para el responsable.';
+      check('dj-name', namePattern.test(dj.tutor_nombre), 'Ingresa los nombres y apellidos del responsable.');
+      check('dj-dni', /^\d{8}$/.test(dj.tutor_dni) && dj.tutor_dni !== person().documento,
+        'El DNI del responsable debe tener 8 dígitos y ser distinto al del menor.');
+      check('dj-relation', Boolean(dj.tutor_vinculo), 'Selecciona el vínculo con el menor.');
+      check('dj-phone', nineDigits.test(el('dj-phone').value), 'Ingresa los 9 dígitos del celular del responsable sin espacios.');
     }
-    if (!namePattern.test(dj.emergencia_nombre)) return 'Ingresa el nombre del contacto de emergencia.';
-    if (!validPhone(dj.emergencia_telefono)) return 'Ingresa un teléfono de emergencia válido.';
-    if (!textPattern.test(dj.lugar_firma)) return 'Indica el lugar de la declaración.';
-    return draw ? '' : 'Espera a que se cargue el documento para aceptar.';
+    check('dj-contact', namePattern.test(dj.emergencia_nombre), 'Ingresa el nombre del contacto de emergencia.');
+    check('dj-emergency', nineDigits.test(el('dj-emergency').value), 'Ingresa los 9 dígitos del teléfono de emergencia sin espacios.');
+    check('dj-place', textPattern.test(dj.lugar_firma), 'Indica el lugar de la declaración.');
+    check('dj-date', dj.fecha_firma === limaDate(), 'Vuelve a abrir la declaración para actualizar la fecha.');
+    return errors[0] || (draw ? '' : 'Espera a que se cargue el documento para aceptar.');
   }
 
   function render() {
@@ -216,7 +224,7 @@ export function initDeclaration(main, updateSubmit) {
     el('dj-open').focus();
   };
   main.addEventListener('input', event => {
-    if (!identity.includes(event.target.name) && (junior() || event.target.name !== 'celular')) return;
+    if (!identity.includes(event.target.name) && event.target.name !== 'celular') return;
     resetConsent();
     sync();
   });

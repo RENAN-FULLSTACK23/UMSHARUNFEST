@@ -19,11 +19,11 @@
   <meta property="og:image:alt" content="UMSHA RUN FEST con el mono y el árbol de carnaval">
   <link rel="stylesheet" href="css/styles.css?v=21">
   <link rel="stylesheet" href="css/registration-palette.css?v=1">
-  <link rel="stylesheet" href="css/inscripcion.css?v=8">
+  <link rel="stylesheet" href="css/inscripcion.css?v=10">
   <link rel="stylesheet" href="css/declaration.css?v=3">
   <script src="js/carousel.js?v=1" defer></script>
   <script src="js/registration-media.js?v=4" defer></script>
-  <script type="module" src="js/inscripcion.js?v=12"></script>
+  <script type="module" src="js/inscripcion.js?v=13"></script>
 </head>
 <body class="registration-page">
   <main class="registration-layout">
@@ -113,7 +113,8 @@
               </div>
               <div class="registration-field">
                 <label for="phone">Celular (WhatsApp) <span aria-hidden="true">*</span></label>
-                <input id="phone" name="celular" type="tel" autocomplete="tel" maxlength="24" placeholder="Ej. +51 912 345 678" required aria-describedby="phone-error">
+                <input id="phone" name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]{9}" maxlength="9" placeholder="Ej. 912345678" required aria-describedby="phone-hint phone-error">
+                <small id="phone-hint">Escribe 9 dígitos seguidos, sin espacios ni prefijo.</small>
                 <p class="field-error" id="phone-error" hidden></p>
               </div>
               <div class="registration-field">
@@ -274,7 +275,8 @@
             </div>
             <div class="registration-field registration-wide">
               <label for="dj-phone">Celular del responsable</label>
-              <input id="dj-phone" name="tutor_celular" type="tel" maxlength="18" required>
+              <input id="dj-phone" name="tutor_celular" type="tel" inputmode="numeric" maxlength="9" pattern="[0-9]{9}" aria-describedby="dj-phone-hint" required>
+              <small id="dj-phone-hint">Escribe 9 dígitos seguidos, sin espacios ni prefijo.</small>
             </div>
           </div>
         </fieldset>
@@ -287,7 +289,8 @@
             </div>
             <div class="registration-field registration-wide">
               <label for="dj-emergency">Teléfono de emergencia</label>
-              <input id="dj-emergency" name="emergencia_telefono" type="tel" maxlength="18" required>
+              <input id="dj-emergency" name="emergencia_telefono" type="tel" inputmode="numeric" maxlength="9" pattern="[0-9]{9}" aria-describedby="dj-emergency-hint" required>
+              <small id="dj-emergency-hint">Escribe 9 dígitos seguidos, sin espacios ni prefijo.</small>
             </div>
             <div class="registration-field">
               <label for="dj-place">Lugar de la declaración</label>

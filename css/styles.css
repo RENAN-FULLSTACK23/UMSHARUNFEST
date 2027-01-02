@@ -62,11 +62,17 @@ h1 em, h2 em { font-style: normal; color: var(--lime); }
 .nav-cta { padding: 17px 22px; }
 .menu-toggle { display: none; }
 
-.admin-access {
+.header-utilities {
   position: absolute;
   top: calc(100% + 1px);
   left: max(5%, calc((100% - 1440px) / 2));
   z-index: 2;
+  display: flex;
+  gap: 5px;
+  align-items: flex-start;
+}
+.admin-access {
+  position: relative;
   min-height: 44px;
   padding: 3px 0 0;
   border: 0;
@@ -96,7 +102,7 @@ h1 em, h2 em { font-style: normal; color: var(--lime); }
   .admin-access:hover::before { opacity: 1; }
 }
 @media (max-width: 767px) {
-  .admin-access { left: 20px; }
+  .header-utilities { left: var(--header-inset, 20px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .admin-access::before, .admin-access-badge { transition: none; }
@@ -142,13 +148,9 @@ body:has(.admin-login[open]) { overflow: hidden; }
 #admin-status { margin: 0; color: #cceaff; }
 #admin-status:empty { display: none; }
 
-/* El área de activación coincide con el ancho de Inscríbete bajo el separador. */
 .visitor-toggle {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 1px);
-  width: 100%;
-  min-width: max-content;
+  position: relative;
+  min-width: 44px;
   height: 46px;
   padding: 0;
   border: 0;
@@ -686,7 +688,6 @@ footer { padding: 60px 0 25px; background: #030c18; }
     font-size: 14px;
   }
   .nav.open { display: flex; }
-  .nav.open + .header-action .visitor-toggle { display: none; }
   .nav a { padding: 14px 8px; }
   .nav a + a { border-top: 1px solid var(--line); }
 }
@@ -705,7 +706,6 @@ footer { padding: 60px 0 25px; background: #030c18; }
     margin: 0;
     pointer-events: none;
   }
-  .header-action .visitor-toggle { pointer-events: auto; }
   .menu-toggle { background: var(--lime); color: #04100b; border-color: #0003; }
   .hero { min-height: 100svh; }
   .hero-shade, .hero.right .hero-shade {

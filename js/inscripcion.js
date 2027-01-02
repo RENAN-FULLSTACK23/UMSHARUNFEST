@@ -1,6 +1,6 @@
 import { newRegistrationToken, openRegistrationDraft } from './registration-draft.js?v=2';
-import { initDeclaration } from './declaration.js?v=4';
-import { ageError, juniorCategory, namePattern, validPhone } from './registration-rules.js?v=2';
+import { initDeclaration } from './declaration.js?v=5';
+import { ageError, juniorCategory, namePattern, textPattern } from './registration-rules.js?v=2';
 
 (async () => {
   const form = document.getElementById('registration-form');
@@ -35,6 +35,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   let declarationReady = false;
   const declaration = initDeclaration(form, (selected, ready) => {
     declarationReady = ready;
+    updateChecks();
     updateTotal();
     if (sending) return;
     submit.disabled = selected && (!ready || !unavailable.hidden);
@@ -67,11 +68,11 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     step = next;
     steps.forEach((panel, i) => {
       panel.hidden = i !== step;
-      progress[i].disabled = i > step + 1;
       if (i === step) progress[i].setAttribute('aria-current', 'step');
       else progress[i].removeAttribute('aria-current');
       progress[i].classList.toggle('completed', i < step);
     });
+    updateChecks();
     status.textContent = '';
     if (step === 1 && form.elements.categoria.value) showError(form.elements.categoria, validate(form.elements.categoria));
     content.scrollTop = form.parentElement.scrollTop = 0;
@@ -101,7 +102,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
 
   function advance() {
     if (sending || steps[step].disabled || step === steps.length - 1) return;
-    if (!checkFields(steps[step].querySelectorAll('[required]'))) return;
+    if (!checkFields(steps[step].querySelectorAll('[required], #club'))) return;
     if (step === 1) {
       declaration.sync();
       if (!declarationReady) {
@@ -210,23 +211,38 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   function validate(field) {
     const value = field.value.trim();
     if (field === receipt) return receiptError || (selectedVoucher ? '' : missing.receipt);
-    if (field.validity.valueMissing || !value) return missing[field.id];
+    if (field.validity.valueMissing || !value) return field.required ? missing[field.id] : '';
     switch (field.id) {
       case 'given-name':
       case 'family-name':
         return namePattern.test(value.normalize('NFC').replace(/ +/g, ' ')) ? '' : 'Revisa el nombre o apellido.';
       case 'dni':
-        return /^[0-9]{8}$/.test(value) ? '' : 'El DNI debe tener exactamente 8 dígitos.';
+        return /^[0-9]{8}$/.test(field.value) ? '' : 'El DNI debe tener exactamente 8 dígitos.';
       case 'age':
         return ageError(value, '');
       case 'category':
         return ageError(form.elements.edad.value, value) ? 'Esta categoría no corresponde a tu edad. Elige otra categoría o vuelve para corregir tu edad.' : '';
-      case 'phone': {
-        return validPhone(value) ? '' : 'Ingresa un número válido con 7 a 15 dígitos.';
-      }
+      case 'phone':
+        return /^[0-9]{9}$/.test(field.value) ? '' : 'Ingresa 9 dígitos sin espacios ni prefijo.';
+      case 'origin':
+      case 'club':
+        return textPattern.test(value.normalize('NFC')) ? '' : 'Revisa el texto de este campo.';
       default:
         return '';
     }
+  }
+
+  function updateChecks() {
+    const identity = [...steps[0].querySelectorAll('.registration-field input')];
+    const category = form.elements.categoria;
+    for (const field of [...identity, category]) {
+      field.closest('.registration-field').toggleAttribute('data-valid', Boolean(field.value.trim() && !validate(field)));
+    }
+    const identityReady = identity.every(field => !validate(field));
+    const paymentReady = identityReady && declarationReady && !validate(category);
+    progress[1].disabled = step === 0 && !identityReady;
+    progress[2].disabled = !paymentReady;
+    steps[1].querySelector('[data-next]').disabled = !paymentReady;
   }
 
   function showError(field, message) {
@@ -384,9 +400,11 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
   window.addEventListener('pagehide', () => saveChanges(draftFields));
 
   form.addEventListener('input', () => {
+    updateChecks();
     status.textContent = '';
     delete status.dataset.success;
   });
+  form.addEventListener('change', updateChecks);
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -394,7 +412,7 @@ import { ageError, juniorCategory, namePattern, validPhone } from './registratio
     if (step !== steps.length - 1) return advance();
     if (!unavailable.hidden) return;
     delete status.dataset.success;
-    if (!checkFields(requiredFields)) return;
+    if (!checkFields([...requiredFields, club])) return;
     const data = new FormData(form);
     if (!declaration.appendTo(data)) return;
     data.set('voucher', selectedVoucher, 'voucher.jpg');

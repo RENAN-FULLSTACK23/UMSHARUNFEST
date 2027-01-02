@@ -17,7 +17,6 @@
   box-shadow: 0 3px 12px #02102780, 0 0 9px #78acff4d;
 }
 .nav.open ~ .shop-trigger { display: none; }
-.header-action .visitor-toggle { top: calc(100% + 64px); }
 .shop-shirts {
   position: absolute;
   right: -5px;
@@ -27,7 +26,7 @@
 .shop-bell {
   position: absolute;
   top: -10px;
-  left: calc(50% - 14px);
+  left: -7px;
   padding: 2px;
   border-radius: 50%;
   background: #132746;
